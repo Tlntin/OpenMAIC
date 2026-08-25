@@ -94,6 +94,10 @@ export class PlaybackEngine {
   private browserTTSPausedChunks: string[] = []; // remaining chunks saved on pause (for cancel+re-speak)
   private speechTimerRemaining: number = 0; // remaining ms (set on pause)
   private playbackGeneration: number = 0;
+  // True while the current speech action's audio request is still resolving.
+  // The action cursor is advanced before playback starts, so a pause in this
+  // window must rewind it for resume() to replay the interrupted speech.
+  private speechPlaybackPending: boolean = false;
 
   constructor(
     scenes: Scene[],
@@ -246,7 +250,14 @@ export class PlaybackEngine {
           this.browserTTSPausedChunks = this.browserTTSChunks.slice(this.browserTTSChunkIndex);
           window.speechSynthesis?.cancel();
           // Note: cancel fires onerror('canceled'), which we ignore (see playBrowserTTSChunk)
-        } else if (this.audioPlayer.isPlaying()) {
+        } else {
+          if (this.speechPlaybackPending && !this.audioPlayer.hasActiveAudio()) {
+            this.actionIndex = Math.max(0, this.actionIndex - 1);
+          }
+          // Always invalidate the audio request, even when the element is
+          // still loading and has not started playing yet. Otherwise an
+          // async TTS load can finish after pause() and start speaking while
+          // the engine is already paused.
           this.audioPlayer.pause();
         }
       }
@@ -321,6 +332,7 @@ export class PlaybackEngine {
     this.setMode('idle');
     this.audioPlayer.stop();
     this.cancelBrowserTTS();
+    this.speechPlaybackPending = false;
     this.actionEngine.clearEffects();
     if (this.triggerDelayTimer) {
       clearTimeout(this.triggerDelayTimer);
@@ -502,6 +514,7 @@ export class PlaybackEngine {
   private cancelActivePlaybackWork(): void {
     this.audioPlayer.stop();
     this.cancelBrowserTTS();
+    this.speechPlaybackPending = false;
     this.actionEngine.clearEffects();
     useCanvasStore.getState().pauseVideo();
 
@@ -619,12 +632,14 @@ export class PlaybackEngine {
         // empty SpeechSynthesisUtterance doesn't reliably fire onend in Chromium,
         // which would hang playback on that slide.
         const hasText = !!speechAction.text.trim();
+        this.speechPlaybackPending = true;
 
         this.audioPlayer
           // The legacy URL of an unconverted pair rides along as the
           // fallback of last resort; converted documents carry no audioUrl.
           .play(speechAction.audioId || '', (speechAction as LegacySpeechAction).audioUrl)
           .then((audioStarted) => {
+            this.speechPlaybackPending = false;
             if (!this.isCurrentGeneration(generation)) return;
             if (!audioStarted) {
               // No pre-generated audio — try browser-native TTS only when it is
@@ -648,6 +663,7 @@ export class PlaybackEngine {
             }
           })
           .catch((err) => {
+            this.speechPlaybackPending = false;
             if (!this.isCurrentGeneration(generation)) return;
             log.error('TTS error:', err);
             scheduleReadingTimer();

@@ -617,7 +617,7 @@ export function useSceneGenerator(options: UseSceneGeneratorOptions = {}) {
       // threading and the pause-on-failure UX. With parallelism off this is exactly
       // the original one-at-a-time loop.
       try {
-          const fetchContent = (outline: SceneOutline) =>
+        const fetchContent = (outline: SceneOutline) =>
           fetchSceneContent(
             {
               outline,
@@ -739,6 +739,7 @@ export function useSceneGenerator(options: UseSceneGeneratorOptions = {}) {
             // TTS generation — failure means the whole scene fails
             if (
               settings.ttsEnabled &&
+              !settings.virtualHumanEnabled &&
               settings.ttsProviderId !== 'browser-native-tts' &&
               isTTSProviderEnabled(
                 settings.ttsProviderId,
@@ -929,6 +930,7 @@ export function useSceneGenerator(options: UseSceneGeneratorOptions = {}) {
         const settings = useSettingsStore.getState();
         if (
           settings.ttsEnabled &&
+          !settings.virtualHumanEnabled &&
           settings.ttsProviderId !== 'browser-native-tts' &&
           isTTSProviderEnabled(
             settings.ttsProviderId,

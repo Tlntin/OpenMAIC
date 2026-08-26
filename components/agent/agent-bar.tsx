@@ -27,6 +27,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import type { AgentConfig } from '@/lib/orchestration/registry/types';
 import type { TTSProviderId } from '@/lib/audio/types';
 import type { ProviderWithVoices } from '@/lib/audio/voice-resolver';
+import { VirtualHumanAvatar } from '@/components/virtual-human/VirtualHumanAvatar';
 
 function matchesVoiceQuery(value: string | undefined, query: string): boolean {
   return !!value?.toLowerCase().includes(query);
@@ -621,6 +622,10 @@ export function AgentBar() {
   const setAgentSelectionIsUserSet = useSettingsStore((s) => s.setAgentSelectionIsUserSet);
   const ttsProvidersConfig = useSettingsStore((s) => s.ttsProvidersConfig);
   const ttsEnabled = useSettingsStore((s) => s.ttsEnabled);
+  const virtualHumanEnabled = useSettingsStore((s) => s.virtualHumanEnabled);
+  const virtualHumanAvatarSource = useSettingsStore((s) => s.virtualHumanAvatarSource);
+  const virtualHumanCustomAvatar = useSettingsStore((s) => s.virtualHumanCustomAvatar);
+  const virtualHumanAvatarThumbUrl = useSettingsStore((s) => s.virtualHumanAvatarThumbUrl);
 
   const [open, setOpen] = useState(false);
   const [browserVoices, setBrowserVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -721,10 +726,11 @@ export function AgentBar() {
     <div className="flex items-center gap-1.5 shrink-0">
       {teacherAgent && (
         <div className="size-8 rounded-full overflow-hidden ring-2 ring-blue-400/40 dark:ring-blue-500/30 shrink-0">
-          <img
-            src={teacherAgent.avatar}
+          <VirtualHumanAvatar
+            src={virtualHumanAvatarSource === 'custom' ? virtualHumanCustomAvatar : virtualHumanAvatarThumbUrl}
+            fallback={teacherAgent.avatar}
+            enabled={virtualHumanEnabled && virtualHumanAvatarSource !== 'default'}
             alt={getAgentName(teacherAgent)}
-            className="size-full object-cover"
           />
         </div>
       )}
@@ -865,10 +871,11 @@ export function AgentBar() {
                     className="size-7 rounded-full overflow-hidden shrink-0 ring-1 ring-border/40"
                     style={{ boxShadow: `0 0 0 2px ${teacherAgent.color}30` }}
                   >
-                    <img
-                      src={teacherAgent.avatar}
+                    <VirtualHumanAvatar
+                      src={virtualHumanAvatarSource === 'custom' ? virtualHumanCustomAvatar : virtualHumanAvatarThumbUrl}
+                      fallback={teacherAgent.avatar}
+                      enabled={virtualHumanEnabled && virtualHumanAvatarSource !== 'default'}
                       alt={getAgentName(teacherAgent)}
-                      className="size-full object-cover"
                     />
                   </div>
                   <span className="text-[13px] font-medium truncate min-w-0 flex-1">

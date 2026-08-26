@@ -29,6 +29,7 @@ import { AvatarDisplay } from '@/components/ui/avatar-display';
 import { HoverCard, HoverCardTrigger, HoverCardContent } from '@/components/ui/hover-card';
 import { useAgentRegistry } from '@/lib/orchestration/registry/store';
 import { DEFAULT_TEACHER_AVATAR, DEFAULT_USER_AVATAR } from '@/components/roundtable/constants';
+import { VirtualHumanAvatar } from '@/components/virtual-human/VirtualHumanAvatar';
 import type { DiscussionAction } from '@/lib/types/action';
 import type { EngineMode, PlaybackView } from '@/lib/playback';
 import type { Participant } from '@/lib/types/roundtable';
@@ -232,6 +233,10 @@ export function Roundtable({
   const isSendCooldownRef = useRef(false);
 
   const teacherParticipant = initialParticipants.find((p) => p.role === 'teacher');
+  const virtualHumanEnabled = useSettingsStore((s) => s.virtualHumanEnabled);
+  const virtualHumanAvatarSource = useSettingsStore((s) => s.virtualHumanAvatarSource);
+  const virtualHumanCustomAvatar = useSettingsStore((s) => s.virtualHumanCustomAvatar);
+  const virtualHumanAvatarThumbUrl = useSettingsStore((s) => s.virtualHumanAvatarThumbUrl);
   const studentParticipants = initialParticipants.filter(
     (p) => p.role !== 'teacher' && p.role !== 'user',
   );
@@ -352,7 +357,10 @@ export function Roundtable({
   // Separate participants by role (teacherParticipant & studentParticipants declared earlier for effect)
   const userParticipant = initialParticipants.find((p) => p.role === 'user');
 
-  const teacherAvatar = teacherParticipant?.avatar || DEFAULT_TEACHER_AVATAR;
+  const teacherAvatar =
+    virtualHumanEnabled && virtualHumanAvatarThumbUrl
+      ? virtualHumanAvatarThumbUrl
+      : teacherParticipant?.avatar || DEFAULT_TEACHER_AVATAR;
   const teacherName = teacherParticipant?.name || t('roundtable.teacher');
   const userAvatar = userParticipant?.avatar || DEFAULT_USER_AVATAR;
 
@@ -1149,10 +1157,11 @@ export function Roundtable({
                       />
 
                       <div className="w-10 h-10 rounded-full bg-white dark:bg-gray-800 overflow-hidden relative z-10 shadow-sm border border-gray-50 dark:border-gray-700">
-                        <img
-                          src={teacherAvatar}
+                        <VirtualHumanAvatar
+                          src={virtualHumanAvatarSource === 'custom' ? virtualHumanCustomAvatar : virtualHumanAvatarThumbUrl}
+                          fallback={teacherParticipant?.avatar || DEFAULT_TEACHER_AVATAR}
+                          enabled={virtualHumanEnabled && virtualHumanAvatarSource !== 'default'}
                           alt={teacherName}
-                          className="w-full h-full object-cover"
                         />
                       </div>
 
@@ -1186,10 +1195,11 @@ export function Roundtable({
                       <>
                         <div className="flex items-center gap-2">
                           <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800">
-                            <img
-                              src={teacherAvatar}
+                            <VirtualHumanAvatar
+                              src={virtualHumanAvatarSource === 'custom' ? virtualHumanCustomAvatar : virtualHumanAvatarThumbUrl}
+                              fallback={teacherParticipant?.avatar || DEFAULT_TEACHER_AVATAR}
+                              enabled={virtualHumanEnabled && virtualHumanAvatarSource !== 'default'}
                               alt={teacherName}
-                              className="w-full h-full object-cover"
                             />
                           </div>
                           <div className="min-w-0">

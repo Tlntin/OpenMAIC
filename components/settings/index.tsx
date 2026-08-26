@@ -26,6 +26,7 @@ import {
   Search,
   Volume2,
   Mic,
+  UserRound,
   Plus,
   CreditCard,
 } from 'lucide-react';
@@ -58,6 +59,7 @@ import { WEB_SEARCH_PROVIDERS, getWebSearchProviderDisplayName } from '@/lib/web
 import type { WebSearchProviderId } from '@/lib/web-search/types';
 import { GeneralSettings } from './general-settings';
 import { TokenPlanSettings } from './token-plan-settings';
+import { VirtualHumanSettings } from './virtual-human-settings';
 import { ModelEditDialog } from './model-edit-dialog';
 import { AddProviderDialog, type NewProviderData } from './add-provider-dialog';
 import { AddAudioProviderDialog, type NewAudioProviderData } from './add-audio-provider-dialog';
@@ -229,6 +231,14 @@ export function SettingsDialog({ open, onOpenChange, initialSection }: SettingsD
 
   // Navigation
   const [activeSection, setActiveSection] = useState<SettingsSection>('providers');
+  useEffect(() => {
+    const openVirtualHuman = () => {
+      setActiveSection('virtual-human');
+      onOpenChange(true);
+    };
+    window.addEventListener('open-virtual-human-settings', openVirtualHuman);
+    return () => window.removeEventListener('open-virtual-human-settings', openVirtualHuman);
+  }, [onOpenChange]);
   const [selectedProviderId, setSelectedProviderId] = useState<ProviderId>(providerId);
   const [selectedPdfProviderId, setSelectedPdfProviderId] = useState<PDFProviderId>(pdfProviderId);
   const [selectedWebSearchProviderId, setSelectedWebSearchProviderId] =
@@ -719,6 +729,13 @@ export function SettingsDialog({ open, onOpenChange, initialSection }: SettingsD
           </>
         );
       }
+      case 'virtual-human':
+        return (
+          <>
+            <UserRound className="h-8 w-8 text-primary" />
+            <h2 className="text-lg font-semibold">{t('media.virtualHumanCapability')}</h2>
+          </>
+        );
       default:
         return null;
     }
@@ -808,6 +825,19 @@ export function SettingsDialog({ open, onOpenChange, initialSection }: SettingsD
             >
               <Mic className="h-4 w-4 shrink-0" />
               <span className="truncate">{t('settings.asrSettings')}</span>
+            </button>
+
+            <button
+              onClick={() => setActiveSection('virtual-human')}
+              className={cn(
+                'w-full flex items-center gap-3 px-3 py-2 text-sm rounded-lg transition-colors text-left min-w-0',
+                activeSection === 'virtual-human'
+                  ? 'bg-primary/10 text-primary font-medium'
+                  : 'hover:bg-muted',
+              )}
+            >
+              <UserRound className="h-4 w-4 shrink-0" />
+              <span className="truncate">{t('media.virtualHumanCapability')}</span>
             </button>
 
             <button
@@ -1096,6 +1126,7 @@ export function SettingsDialog({ open, onOpenChange, initialSection }: SettingsD
               )}
               {activeSection === 'tts' && <TTSSettings selectedProviderId={ttsProviderId} />}
               {activeSection === 'asr' && <ASRSettings selectedProviderId={asrProviderId} />}
+              {activeSection === 'virtual-human' && <VirtualHumanSettings />}
             </div>
 
             {/* Footer */}

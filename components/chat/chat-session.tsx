@@ -11,6 +11,7 @@ import { CircleStop, MessageCircleMore } from 'lucide-react';
 import { InlineActionTag } from './inline-action-tag';
 import { useUserProfileStore } from '@/lib/store/user-profile';
 import { useSoftCloseCountdown } from './use-soft-close-countdown';
+import { useSettingsStore } from '@/lib/store/settings';
 
 /** Extended message part type covering standard + custom action parts */
 interface MessagePart {
@@ -166,6 +167,10 @@ export function ChatSessionComponent({
 }: ChatSessionProps) {
   const { t } = useI18n();
   const userProfileAvatar = useUserProfileStore((s) => s.avatar);
+  const virtualHumanEnabled = useSettingsStore((s) => s.virtualHumanEnabled);
+  const virtualHumanAvatarSource = useSettingsStore((s) => s.virtualHumanAvatarSource);
+  const virtualHumanCustomAvatar = useSettingsStore((s) => s.virtualHumanCustomAvatar);
+  const virtualHumanAvatarThumbUrl = useSettingsStore((s) => s.virtualHumanAvatarThumbUrl);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const activeBubbleRef = useRef<HTMLDivElement>(null);
@@ -241,7 +246,13 @@ export function ChatSessionComponent({
           const isTeacher = message.metadata?.originalRole === 'teacher';
           const avatar = isUser
             ? userProfileAvatar || AVATARS.user
-            : message.metadata?.senderAvatar || AVATARS.teacher;
+            : isTeacher &&
+                virtualHumanEnabled &&
+                virtualHumanAvatarSource !== 'default'
+              ? virtualHumanAvatarSource === 'custom'
+                ? virtualHumanCustomAvatar
+                : virtualHumanAvatarThumbUrl
+              : message.metadata?.senderAvatar || AVATARS.teacher;
           const isActiveBubble = activeBubbleId === message.id;
           const isLastMessage = msgIdx === session.messages.length - 1;
 

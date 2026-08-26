@@ -114,6 +114,8 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
     const [engineMode, setEngineMode] = useState<EngineMode>('idle');
     const [playbackCompleted, setPlaybackCompleted] = useState(false); // Distinguishes "never played" idle from "finished" idle
     const [lectureSpeech, setLectureSpeech] = useState<string | null>(null); // From PlaybackEngine (lecture)
+    const [virtualHumanActive, setVirtualHumanActive] = useState(false);
+    const virtualHumanEnabled = useSettingsStore((s) => s.virtualHumanEnabled);
     const [currentPlaybackActionIndex, setCurrentPlaybackActionIndex] = useState<number | null>(0);
     const [liveSpeech, setLiveSpeech] = useState<string | null>(null); // From buffer (discussion/QA)
     const [speechProgress, setSpeechProgress] = useState<number | null>(null); // StreamBuffer reveal progress (0–1)
@@ -902,8 +904,8 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
 
     // Sync mute state from settings store to audioPlayer
     useEffect(() => {
-      audioPlayerRef.current.setMuted(ttsMuted);
-    }, [ttsMuted]);
+      audioPlayerRef.current.setMuted(ttsMuted || virtualHumanActive);
+    }, [ttsMuted, virtualHumanActive]);
 
     // Sync volume from settings store to audioPlayer
     const ttsVolume = useSettingsStore((s) => s.ttsVolume);
@@ -1402,6 +1404,10 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
                   ? () => onRetryOutline(generatingOutlines[0].id)
                   : undefined
               }
+              lectureSpeech={lectureSpeech}
+              currentSpeech={liveSpeech}
+              virtualHumanEnabled={virtualHumanEnabled}
+              onVirtualHumanActiveChange={setVirtualHumanActive}
             />
           </div>
 

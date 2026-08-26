@@ -971,6 +971,7 @@
     "phaseActions": "Generating teaching actions",
     "phaseTts": "Generating narration",
     "phasePreparing": "Preparing the next page",
+    "virtualHumanReady": "數字人準備 100%（播放時連接）",
     "completedPages": "{{completed}}/{{total}} pages complete",
     "currentPage": "Current page {{page}}/{{total}}",
     "elapsedTime": "Elapsed {{duration}}",
@@ -1818,7 +1819,14 @@
     "model": "模型",
     "voice": "聲線",
     "speed": "語速",
-    "language": "語言"
+    "language": "語言",
+    "avatar": "形象",
+    "virtualHumanCapability": "數字人",
+    "virtualHumanResourcesPending": "匯入資源清單後可設定",
+    "languageEnglish": "英語",
+    "searchResources": "搜尋資源",
+    "allLanguages": "全部語種",
+    "noResourcesFound": "找不到資源"
   },
   "accessCode": {
     "title": "請輸入課堂碼",

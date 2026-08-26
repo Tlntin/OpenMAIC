@@ -1053,6 +1053,7 @@ function GenerationPreviewContent() {
       // Generate TTS for first scene (part of actions step — blocking)
       if (
         settings.ttsEnabled &&
+        !settings.virtualHumanEnabled &&
         settings.ttsProviderId !== 'browser-native-tts' &&
         isTTSProviderEnabled(
           settings.ttsProviderId,
@@ -1470,14 +1471,17 @@ function GenerationPreviewContent() {
                           ? t('generation.classroomReady')
                           : statusMessage || t(activeStepText.description)}
                     </p>
-                    {session.chapterPlan && session.chapterPlan.total > 0 && !error && !isComplete && (
-                      <p className="text-xs text-muted-foreground/70">
-                        {t('generation.chapterCount', { count: session.chapterPlan.total })} ·{' '}
-                        {session.chapterPlan.items.some((item) => item.pageStart === undefined)
-                          ? t('generation.pageRangesUnavailable')
-                          : t('generation.pageRangesDetected')}
-                      </p>
-                    )}
+                    {session.chapterPlan &&
+                      session.chapterPlan.total > 0 &&
+                      !error &&
+                      !isComplete && (
+                        <p className="text-xs text-muted-foreground/70">
+                          {t('generation.chapterCount', { count: session.chapterPlan.total })} ·{' '}
+                          {session.chapterPlan.items.some((item) => item.pageStart === undefined)
+                            ? t('generation.pageRangesUnavailable')
+                            : t('generation.pageRangesDetected')}
+                        </p>
+                      )}
                     {!error && !isComplete && (
                       <div className="pt-2 space-y-1.5 text-left">
                         <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -1497,7 +1501,9 @@ function GenerationPreviewContent() {
                                         : t('generation.phasePreparing')}
                             {previewProgress.current ? ` · ${previewProgress.current}` : ''}
                           </span>
-                          <span className="font-medium tabular-nums">{previewProgress.percent}%</span>
+                          <span className="font-medium tabular-nums">
+                            {previewProgress.percent}%
+                          </span>
                         </div>
                         <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                           <div

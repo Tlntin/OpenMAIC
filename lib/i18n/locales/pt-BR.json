@@ -986,6 +986,7 @@
     "phaseActions": "Generating teaching actions",
     "phaseTts": "Generating narration",
     "phasePreparing": "Preparing the next page",
+    "virtualHumanReady": "Digital human ready 100% (connects during playback)",
     "completedPages": "{{completed}}/{{total}} pages complete",
     "currentPage": "Current page {{page}}/{{total}}",
     "elapsedTime": "Elapsed {{duration}}",
@@ -1833,7 +1834,14 @@
     "model": "Modelo",
     "voice": "Voz",
     "speed": "Velocidade",
-    "language": "Idioma"
+    "language": "Idioma",
+    "avatar": "Avatar",
+    "virtualHumanCapability": "Humano digital",
+    "virtualHumanResourcesPending": "Importe uma lista de recursos para configurar",
+    "languageEnglish": "Inglês",
+    "searchResources": "Pesquisar recursos",
+    "allLanguages": "Todos os idiomas",
+    "noResourcesFound": "Nenhum recurso encontrado"
   },
   "accessCode": {
     "title": "Digite o Código de Acesso",

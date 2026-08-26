@@ -201,6 +201,24 @@ export interface SettingsState {
   // Global TTS/ASR toggles
   ttsEnabled: boolean;
   asrEnabled: boolean;
+  /** Use XFYun virtual human speech instead of generated lecture TTS. */
+  virtualHumanEnabled: boolean;
+  virtualHumanPlaybackScope: 'lecture' | 'lecture-and-qa';
+  virtualHumanUseDigitalAvatar: boolean;
+  virtualHumanAvatarSource: 'digital' | 'default' | 'custom';
+  virtualHumanCustomAvatar: string;
+  virtualHumanAvatarId: string;
+  virtualHumanAvatarThumbUrl: string;
+  virtualHumanAvatarZoom: number;
+  virtualHumanAvatarPositionY: number;
+  virtualHumanAvatarCrops: Record<string, { zoom: number; positionY: number }>;
+  virtualHumanVoiceId: string;
+  virtualHumanBilingual: boolean;
+  virtualHumanChineseVoiceId: string;
+  virtualHumanEnglishVoiceId: string;
+  virtualHumanConfigLanguage: 'zh' | 'en';
+  virtualHumanChineseAvatarId: string;
+  virtualHumanEnglishAvatarId: string;
 
   // Server-configured opt-in parallel scene-content concurrency (#572).
   // 0 = off (serial generation); populated by fetchServerProviders.
@@ -299,6 +317,22 @@ export interface SettingsState {
   ) => void;
   setTTSEnabled: (enabled: boolean) => void;
   setASREnabled: (enabled: boolean) => void;
+  setVirtualHumanEnabled: (enabled: boolean) => void;
+  setVirtualHumanPlaybackScope: (scope: 'lecture' | 'lecture-and-qa') => void;
+  setVirtualHumanUseDigitalAvatar: (enabled: boolean) => void;
+  setVirtualHumanAvatarSource: (source: 'digital' | 'default' | 'custom') => void;
+  setVirtualHumanCustomAvatar: (avatar: string) => void;
+  setVirtualHumanAvatarId: (id: string) => void;
+  setVirtualHumanAvatarThumbUrl: (url: string) => void;
+  setVirtualHumanAvatarZoom: (zoom: number) => void;
+  setVirtualHumanAvatarPositionY: (position: number) => void;
+  setVirtualHumanVoiceId: (id: string) => void;
+  setVirtualHumanBilingual: (enabled: boolean) => void;
+  setVirtualHumanChineseVoiceId: (id: string) => void;
+  setVirtualHumanEnglishVoiceId: (id: string) => void;
+  setVirtualHumanConfigLanguage: (language: 'zh' | 'en') => void;
+  setVirtualHumanChineseAvatarId: (id: string) => void;
+  setVirtualHumanEnglishAvatarId: (id: string) => void;
 
   // Custom audio provider actions
   addCustomTTSProvider: (
@@ -919,6 +953,23 @@ export const useSettingsStore = create<SettingsState>()(
         // provider stay off and show an "enable browser-native" CTA (#665).
         ttsEnabled: false,
         asrEnabled: true,
+        virtualHumanEnabled: false,
+        virtualHumanPlaybackScope: 'lecture',
+        virtualHumanUseDigitalAvatar: true,
+        virtualHumanAvatarSource: 'digital',
+        virtualHumanCustomAvatar: '',
+        virtualHumanAvatarId: '',
+        virtualHumanAvatarThumbUrl: '',
+        virtualHumanAvatarZoom: 2.25,
+        virtualHumanAvatarPositionY: 30,
+        virtualHumanAvatarCrops: {},
+        virtualHumanVoiceId: '',
+        virtualHumanBilingual: false,
+        virtualHumanChineseVoiceId: '',
+        virtualHumanEnglishVoiceId: '',
+        virtualHumanConfigLanguage: 'en',
+        virtualHumanChineseAvatarId: '',
+        virtualHumanEnglishAvatarId: '',
 
         // Off until the server reports a concurrency via fetchServerProviders.
         parallelSceneConcurrency: 0,
@@ -1252,8 +1303,72 @@ export const useSettingsStore = create<SettingsState>()(
           set({ videoGenerationEnabled: enabled });
         },
         setReviewOutlineEnabled: (enabled) => set({ reviewOutlineEnabled: enabled }),
-        setTTSEnabled: (enabled) => set({ ttsEnabled: enabled }),
+        setTTSEnabled: (enabled) =>
+          set((state) =>
+            state.virtualHumanEnabled ? { ttsEnabled: false } : { ttsEnabled: enabled },
+          ),
         setASREnabled: (enabled) => set({ asrEnabled: enabled }),
+        setVirtualHumanEnabled: (enabled) =>
+          set(
+            enabled
+              ? { virtualHumanEnabled: true, ttsEnabled: false }
+              : { virtualHumanEnabled: false },
+          ),
+        setVirtualHumanPlaybackScope: (scope) => set({ virtualHumanPlaybackScope: scope }),
+        setVirtualHumanUseDigitalAvatar: (enabled) => set({ virtualHumanUseDigitalAvatar: enabled }),
+        setVirtualHumanAvatarSource: (source) => set({
+          virtualHumanAvatarSource: source,
+          virtualHumanUseDigitalAvatar: source === 'digital',
+        }),
+        setVirtualHumanCustomAvatar: (avatar) => set({
+          virtualHumanCustomAvatar: avatar,
+          virtualHumanAvatarSource: avatar ? 'custom' : 'default',
+          virtualHumanUseDigitalAvatar: false,
+        }),
+        setVirtualHumanAvatarId: (id) =>
+          set((state) => ({
+            virtualHumanAvatarId: id,
+            ...(state.virtualHumanAvatarCrops[id]
+              ? {
+                  virtualHumanAvatarZoom: state.virtualHumanAvatarCrops[id].zoom,
+                  virtualHumanAvatarPositionY: state.virtualHumanAvatarCrops[id].positionY,
+                }
+              : {}),
+          })),
+        setVirtualHumanAvatarThumbUrl: (url) => set({ virtualHumanAvatarThumbUrl: url }),
+        setVirtualHumanAvatarZoom: (zoom) =>
+          set((state) => ({
+            virtualHumanAvatarZoom: zoom,
+            virtualHumanAvatarCrops: state.virtualHumanAvatarId
+              ? {
+                  ...state.virtualHumanAvatarCrops,
+                  [state.virtualHumanAvatarId]: {
+                    zoom,
+                    positionY: state.virtualHumanAvatarPositionY,
+                  },
+                }
+              : state.virtualHumanAvatarCrops,
+          })),
+        setVirtualHumanAvatarPositionY: (position) =>
+          set((state) => ({
+            virtualHumanAvatarPositionY: position,
+            virtualHumanAvatarCrops: state.virtualHumanAvatarId
+              ? {
+                  ...state.virtualHumanAvatarCrops,
+                  [state.virtualHumanAvatarId]: {
+                    zoom: state.virtualHumanAvatarZoom,
+                    positionY: position,
+                  },
+                }
+              : state.virtualHumanAvatarCrops,
+          })),
+        setVirtualHumanVoiceId: (id) => set({ virtualHumanVoiceId: id }),
+        setVirtualHumanBilingual: (enabled) => set({ virtualHumanBilingual: enabled }),
+        setVirtualHumanChineseVoiceId: (id) => set({ virtualHumanChineseVoiceId: id }),
+        setVirtualHumanEnglishVoiceId: (id) => set({ virtualHumanEnglishVoiceId: id }),
+        setVirtualHumanConfigLanguage: (language) => set({ virtualHumanConfigLanguage: language }),
+        setVirtualHumanChineseAvatarId: (id) => set({ virtualHumanChineseAvatarId: id }),
+        setVirtualHumanEnglishAvatarId: (id) => set({ virtualHumanEnglishAvatarId: id }),
 
         // Custom audio provider actions
         addCustomTTSProvider: (id, name, baseUrl, requiresApiKey, defaultModel) =>

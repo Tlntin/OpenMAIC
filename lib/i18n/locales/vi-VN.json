@@ -986,6 +986,7 @@
     "phaseActions": "Generating teaching actions",
     "phaseTts": "Generating narration",
     "phasePreparing": "Preparing the next page",
+    "virtualHumanReady": "Digital human ready 100% (connects during playback)",
     "completedPages": "{{completed}}/{{total}} pages complete",
     "currentPage": "Current page {{page}}/{{total}}",
     "elapsedTime": "Elapsed {{duration}}",
@@ -1833,7 +1834,14 @@
     "model": "Mô hình",
     "voice": "Giọng đọc",
     "speed": "Tốc độ",
-    "language": "Ngôn ngữ"
+    "language": "Ngôn ngữ",
+    "avatar": "Hình đại diện",
+    "virtualHumanCapability": "Người kỹ thuật số",
+    "virtualHumanResourcesPending": "Nhập danh sách tài nguyên để cấu hình",
+    "languageEnglish": "Tiếng Anh",
+    "searchResources": "Tìm kiếm tài nguyên",
+    "allLanguages": "Tất cả ngôn ngữ",
+    "noResourcesFound": "Không tìm thấy tài nguyên"
   },
   "accessCode": {
     "title": "Nhập mã truy cập",

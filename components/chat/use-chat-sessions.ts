@@ -43,6 +43,20 @@ import type { BaiduSubSources, WebSearchProviderId } from '@/lib/web-search/type
 const log = createLogger('ChatSessions');
 const SOFT_CLOSE_TIMEOUT_MS = 15_000;
 
+/** Remove undefined values from tool/action payloads before runtime persistence. */
+function toPersistableJson(value: unknown): unknown {
+  if (value === undefined) return undefined;
+  if (Array.isArray(value)) return value.map(toPersistableJson).filter((item) => item !== undefined);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .map(([key, item]) => [key, toPersistableJson(item)] as const)
+        .filter(([, item]) => item !== undefined),
+    );
+  }
+  return value;
+}
+
 export interface SoftCloseRegistration {
   token: string;
   deadline: number;
@@ -939,7 +953,7 @@ export function useChatSessions(options: UseChatSessionsOptions = {}) {
               type: `action-${data.actionName}`,
               actionId: data.actionId,
               actionName: data.actionName,
-              input: data.params,
+              input: toPersistableJson(data.params),
               state: 'result',
               output: { success: true },
             } as unknown as UIMessage<ChatMessageMetadata>['parts'][number];

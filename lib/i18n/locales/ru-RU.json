@@ -986,6 +986,7 @@
     "phaseActions": "Generating teaching actions",
     "phaseTts": "Generating narration",
     "phasePreparing": "Preparing the next page",
+    "virtualHumanReady": "Digital human ready 100% (connects during playback)",
     "completedPages": "{{completed}}/{{total}} pages complete",
     "currentPage": "Current page {{page}}/{{total}}",
     "elapsedTime": "Elapsed {{duration}}",
@@ -1833,7 +1834,14 @@
     "model": "Модель",
     "voice": "Голос",
     "speed": "Скорость",
-    "language": "Язык"
+    "language": "Язык",
+    "avatar": "Аватар",
+    "virtualHumanCapability": "Цифровой человек",
+    "virtualHumanResourcesPending": "Импортируйте список ресурсов для настройки",
+    "languageEnglish": "Английский",
+    "searchResources": "Поиск ресурсов",
+    "allLanguages": "Все языки",
+    "noResourcesFound": "Ресурсы не найдены"
   },
   "accessCode": {
     "title": "Введите код доступа",

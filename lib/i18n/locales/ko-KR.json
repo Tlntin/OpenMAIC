@@ -986,6 +986,7 @@
     "phaseActions": "Generating teaching actions",
     "phaseTts": "Generating narration",
     "phasePreparing": "Preparing the next page",
+    "virtualHumanReady": "Digital human ready 100% (connects during playback)",
     "completedPages": "{{completed}}/{{total}} pages complete",
     "currentPage": "Current page {{page}}/{{total}}",
     "elapsedTime": "Elapsed {{duration}}",
@@ -1833,7 +1834,14 @@
     "model": "모델",
     "voice": "음성",
     "speed": "속도",
-    "language": "언어"
+    "language": "언어",
+    "avatar": "아바타",
+    "virtualHumanCapability": "디지털 휴먼",
+    "virtualHumanResourcesPending": "리소스 목록을 가져오면 설정할 수 있습니다",
+    "languageEnglish": "영어",
+    "searchResources": "리소스 검색",
+    "allLanguages": "모든 언어",
+    "noResourcesFound": "리소스를 찾을 수 없습니다"
   },
   "accessCode": {
     "title": "접근 코드 입력",

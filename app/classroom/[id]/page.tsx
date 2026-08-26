@@ -44,6 +44,7 @@ export default function ClassroomDetailPage() {
   const classroomGenerationPhase = useStageStore((s) => s.currentGeneratingPhase);
   const classroomGenerationTitle = useStageStore((s) => s.currentGeneratingTitle);
   const classroomGeneratingOrder = useStageStore((s) => s.currentGeneratingOrder);
+  const virtualHumanEnabled = useSettingsStore((s) => s.virtualHumanEnabled);
   const classroomGenerationStartedAt = useStageStore((s) => s.generationStartedAt);
   const timingSignature: GenerationTimingSignature = (() => {
     const model = getCurrentModelConfig();
@@ -51,10 +52,12 @@ export default function ClassroomDetailPage() {
     const ttsConfig = settings.ttsProvidersConfig?.[settings.ttsProviderId];
     return {
       llmModel: model.modelString,
-      ttsProvider: settings.ttsEnabled ? settings.ttsProviderId : 'disabled',
-      ttsModel: settings.ttsEnabled
-        ? ttsConfig?.modelId || settings.ttsModel || 'default'
-        : 'disabled',
+      ttsProvider:
+        settings.ttsEnabled && !settings.virtualHumanEnabled ? settings.ttsProviderId : 'disabled',
+      ttsModel:
+        settings.ttsEnabled && !settings.virtualHumanEnabled
+          ? ttsConfig?.modelId || settings.ttsModel || 'default'
+          : 'disabled',
     };
   })();
   const [progressNow, setProgressNow] = useState(() => Date.now());
@@ -248,15 +251,18 @@ export default function ClassroomDetailPage() {
     0,
     classroomScenes.length - (generationBaselineScenesRef.current ?? classroomScenes.length),
   );
-  const elapsedMs = generationRunStartedAtRef.current || classroomGenerationStartedAt
-    ? Math.max(
-        0,
-        progressNow - (generationRunStartedAtRef.current || classroomGenerationStartedAt || progressNow),
-      )
-    : 0;
-  const etaMs = completedDuringRun > 0
-    ? Math.max(0, (elapsedMs / completedDuringRun) * pendingSceneCount)
-    : (getHistoricalAveragePageDuration(timingSignature) ?? 0) * pendingSceneCount;
+  const elapsedMs =
+    generationRunStartedAtRef.current || classroomGenerationStartedAt
+      ? Math.max(
+          0,
+          progressNow -
+            (generationRunStartedAtRef.current || classroomGenerationStartedAt || progressNow),
+        )
+      : 0;
+  const etaMs =
+    completedDuringRun > 0
+      ? Math.max(0, (elapsedMs / completedDuringRun) * pendingSceneCount)
+      : (getHistoricalAveragePageDuration(timingSignature) ?? 0) * pendingSceneCount;
   const etaUsesHistory = completedDuringRun < 2 && etaMs > 0;
   const formatDuration = (ms: number) =>
     `${Math.floor(ms / 60000)}m ${Math.floor(ms / 1000) % 60}s`;
@@ -294,7 +300,9 @@ export default function ClassroomDetailPage() {
                 <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/90 backdrop-blur-sm">
                   <div className="w-full max-w-xl rounded-xl border bg-card p-6 text-center shadow-xl">
                     <Loader2 className="mx-auto mb-3 size-8 animate-spin text-primary" />
-                    <h2 className="text-lg font-semibold">{t('generation.courseGeneratingTitle')}</h2>
+                    <h2 className="text-lg font-semibold">
+                      {t('generation.courseGeneratingTitle')}
+                    </h2>
                     <p className="mt-1 text-sm text-muted-foreground">
                       {classroomGenerationPhase === 'content'
                         ? t('generation.phaseContent')
@@ -313,7 +321,8 @@ export default function ClassroomDetailPage() {
                     </div>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
                       <span>
-                        {generatedPercent}% · {t('generation.completedPages', {
+                        {generatedPercent}% ·{' '}
+                        {t('generation.completedPages', {
                           completed: classroomScenes.length,
                           total: classroomOutlines.length,
                         })}
@@ -322,13 +331,17 @@ export default function ClassroomDetailPage() {
                             page: classroomGeneratingOrder,
                             total: classroomOutlines.length,
                           })}`}
+                        {virtualHumanEnabled && ` · ${t('generation.virtualHumanReady')}`}
                       </span>
                       <span>
                         {t('generation.elapsedTime', { duration: formatDuration(elapsedMs) })}
                         {etaMs > 0 &&
-                          ` · ${t(etaUsesHistory ? 'generation.etaHistorical' : 'generation.etaTime', {
-                            duration: formatDuration(etaMs),
-                          })}`}
+                          ` · ${t(
+                            etaUsesHistory ? 'generation.etaHistorical' : 'generation.etaTime',
+                            {
+                              duration: formatDuration(etaMs),
+                            },
+                          )}`}
                       </span>
                     </div>
                     <p className="mt-4 text-xs text-muted-foreground">

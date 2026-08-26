@@ -986,6 +986,7 @@
     "phaseActions": "Generating teaching actions",
     "phaseTts": "Generating narration",
     "phasePreparing": "Preparing the next page",
+    "virtualHumanReady": "Digital human ready 100% (connects during playback)",
     "completedPages": "{{completed}}/{{total}} pages complete",
     "currentPage": "Current page {{page}}/{{total}}",
     "elapsedTime": "Elapsed {{duration}}",
@@ -1833,7 +1834,14 @@
     "model": "النموذج",
     "voice": "الصوت",
     "speed": "السرعة",
-    "language": "اللغة"
+    "language": "اللغة",
+    "avatar": "الشخصية",
+    "virtualHumanCapability": "الإنسان الرقمي",
+    "virtualHumanResourcesPending": "استورد قائمة الموارد للإعداد",
+    "languageEnglish": "الإنجليزية",
+    "searchResources": "البحث في الموارد",
+    "allLanguages": "جميع اللغات",
+    "noResourcesFound": "لم يتم العثور على موارد"
   },
   "accessCode": {
     "title": "أدخل رمز الوصول",

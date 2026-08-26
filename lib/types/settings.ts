@@ -7,6 +7,7 @@ export type SettingsSection =
   | 'agents'
   | 'tts'
   | 'asr'
+  | 'virtual-human'
   | 'pdf'
   | 'image'
   | 'video'

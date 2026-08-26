@@ -17,7 +17,12 @@ const plugins = [
   json(),
   typescript({ tsconfig: './tsconfig.json' }),
   terser(),
-  globals(),
+  // `filename`/`dirname` are disabled on purpose: the plugin inlines the
+  // importer's absolute path via `path.relative`, which on Windows yields
+  // backslashes (e.g. `\37104` → octal escape → RollupError) and drops the
+  // drive letter. The only consumer (jpegxr's emscripten glue) guards
+  // `__filename` with `typeof` and inlines its wasm, so the value is unused.
+  globals({ filename: false, dirname: false }),
   builtins(),
 ];
 

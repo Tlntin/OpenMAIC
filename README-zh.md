@@ -103,6 +103,8 @@ pnpm install
 cp .env.example .env.local
 ```
 
+Windows PowerShell 用户请改用：`Copy-Item .env.example .env.local`。
+
 至少填写一个 LLM 服务商的 API Key：
 
 ```env

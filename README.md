@@ -103,6 +103,8 @@ pnpm install
 cp .env.example .env.local
 ```
 
+On Windows PowerShell, use `Copy-Item .env.example .env.local` instead.
+
 Fill in at least one LLM provider key:
 
 ```env

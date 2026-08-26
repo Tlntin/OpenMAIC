@@ -631,7 +631,7 @@ function HomePage() {
   };
 
   return (
-    <div className="min-h-[100dvh] w-full bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex flex-col items-center p-4 pt-16 md:p-8 md:pt-16 overflow-x-hidden">
+    <div className="min-h-[100dvh] w-full bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex flex-col items-center px-4 pt-20 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-8 sm:pt-16 overflow-x-hidden">
       <input
         ref={fileInputRef}
         type="file"
@@ -651,7 +651,7 @@ function HomePage() {
       {/* ═══ Top-right pill (unchanged) ═══ */}
       <div
         ref={toolbarRef}
-        className="fixed top-4 right-4 z-50 flex items-center gap-1 bg-white/60 dark:bg-gray-800/60 backdrop-blur-md px-2 py-1.5 rounded-full border border-gray-100/50 dark:border-gray-700/50 shadow-sm"
+        className="fixed top-3 right-3 sm:top-4 sm:right-4 z-50 flex items-center gap-0.5 sm:gap-1 bg-white/70 dark:bg-gray-800/70 backdrop-blur-md px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-full border border-gray-100/60 dark:border-gray-700/60 shadow-sm"
       >
         {/* Language Selector */}
         <LanguageSwitcher onOpen={() => setThemeOpen(false)} />
@@ -756,7 +756,7 @@ function HomePage() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: 'easeOut' }}
-        className={cn('relative z-20 w-full max-w-[800px] flex flex-col items-center mt-[10vh]')}
+        className={cn('relative z-20 w-full max-w-[800px] flex flex-col items-center mt-[8vh] sm:mt-[10vh]')}
       >
         {/* ── Logo ── */}
         <motion.img
@@ -770,7 +770,7 @@ function HomePage() {
             stiffness: 200,
             damping: 20,
           }}
-          className="h-12 md:h-16 mb-2 -ml-2 md:-ml-3"
+          className="h-11 sm:h-12 md:h-16 mb-2 -ml-1 sm:-ml-2 md:-ml-3"
         />
 
         {/* ── Slogan ── */}
@@ -778,7 +778,7 @@ function HomePage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.25 }}
-          className="text-sm text-muted-foreground/60 mb-8"
+          className="w-full max-w-[360px] text-center sm:text-left text-[13px] sm:text-sm text-muted-foreground/60 mb-6 sm:mb-8"
         >
           {t('home.slogan')}
         </motion.p>
@@ -803,20 +803,20 @@ function HomePage() {
             <textarea
               ref={textareaRef}
               placeholder={t('upload.requirementPlaceholder')}
-              className="w-full resize-none border-0 bg-transparent px-4 pt-1 pb-2 text-[13px] leading-relaxed placeholder:text-muted-foreground/40 focus:outline-none min-h-[140px] max-h-[300px]"
+              className="w-full resize-none border-0 bg-transparent px-4 pt-1 pb-2 text-[13px] leading-relaxed placeholder:text-muted-foreground/40 focus:outline-none min-h-[120px] sm:min-h-[140px] max-h-[300px]"
               value={form.requirement}
               onChange={(e) => updateForm('requirement', e.target.value)}
               onKeyDown={handleKeyDown}
               rows={4}
             />
 
-            <div className="flex flex-wrap items-center gap-2 px-4 pb-2 text-xs text-muted-foreground">
-              <label className="flex items-center gap-1.5">
-                <span>{t('generationForm.teachingLanguage')}</span>
+            <div className="grid grid-cols-2 items-center gap-x-2 gap-y-2 px-4 pb-3 text-xs text-muted-foreground sm:flex sm:flex-wrap sm:gap-2 sm:pb-2">
+              <label className="flex min-w-0 items-center gap-1.5">
+                <span className="shrink-0">{t('generationForm.teachingLanguage')}</span>
                 <select
                   value={form.teachingLanguage}
                   onChange={(e) => updateForm('teachingLanguage', e.target.value)}
-                  className="h-7 rounded-md border border-border/60 bg-background px-2 text-xs text-foreground"
+                  className="h-7 min-w-0 flex-1 rounded-md border border-border/60 bg-background px-1.5 text-xs text-foreground sm:px-2"
                 >
                   <option value="follow-interface">{t('generationForm.followInterface')}</option>
                   <option value="zh-CN">简体中文</option>
@@ -831,15 +831,15 @@ function HomePage() {
                   value={form.customTeachingLanguage}
                   onChange={(e) => updateForm('customTeachingLanguage', e.target.value)}
                   placeholder={t('generationForm.customLanguagePlaceholder')}
-                  className="h-7 w-28 rounded-md border border-border/60 bg-background px-2 text-xs text-foreground"
+                  className="col-span-2 h-7 min-w-0 rounded-md border border-border/60 bg-background px-2 text-xs text-foreground sm:w-28"
                 />
               )}
-              <label className="flex items-center gap-1.5">
-                <span>{t('generationForm.intent')}</span>
+              <label className="flex min-w-0 items-center gap-1.5">
+                <span className="shrink-0">{t('generationForm.intent')}</span>
                 <select
                   value={form.generationIntent}
                   onChange={(e) => updateForm('generationIntent', e.target.value as FormState['generationIntent'])}
-                  className="h-7 rounded-md border border-border/60 bg-background px-2 text-xs text-foreground"
+                  className="h-7 min-w-0 flex-1 rounded-md border border-border/60 bg-background px-1.5 text-xs text-foreground sm:px-2"
                 >
                   <option value="course">{t('generationForm.course')}</option>
                   <option value="lesson">{t('generationForm.lesson')}</option>
@@ -847,8 +847,8 @@ function HomePage() {
                   <option value="assessment">{t('generationForm.assessment')}</option>
                 </select>
               </label>
-              <label className="flex items-center gap-1.5">
-                <span>{t('generationForm.concurrency')}</span>
+              <label className="col-span-2 flex items-center gap-1.5 sm:col-span-1">
+                <span className="shrink-0">{t('generationForm.concurrency')}</span>
                 <input
                   type="number"
                   min={1}
@@ -861,8 +861,8 @@ function HomePage() {
             </div>
 
             {/* Toolbar row */}
-            <div className="px-3 pb-3 flex items-end gap-2">
-              <div className="flex-1 min-w-0">
+            <div className="px-3 pb-3 flex flex-wrap items-center gap-2 sm:items-end">
+              <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                 <GenerationToolbar
                   webSearch={form.webSearch}
                   onWebSearchChange={(v) => updateForm('webSearch', v)}
@@ -877,47 +877,50 @@ function HomePage() {
                 />
               </div>
 
-              {/* Interactive mode toggle */}
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <InteractiveModeButton
-                    pressed={form.interactiveMode}
-                    label={t('toolbar.interactiveModeLabel')}
-                    onPressedChange={(pressed) => updateForm('interactiveMode', pressed)}
-                  />
-                </TooltipTrigger>
-                <TooltipContent side="top" className="text-xs">
-                  {t('toolbar.interactiveModeHint')}
-                </TooltipContent>
-              </Tooltip>
+              <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
+                {/* Interactive mode toggle */}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <InteractiveModeButton
+                      pressed={form.interactiveMode}
+                      label={t('toolbar.interactiveModeLabel')}
+                      onPressedChange={(pressed) => updateForm('interactiveMode', pressed)}
+                      className="px-2.5 text-[11px] sm:px-3 sm:text-xs"
+                    />
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="text-xs">
+                    {t('toolbar.interactiveModeHint')}
+                  </TooltipContent>
+                </Tooltip>
 
-              {/* Voice input */}
-              <SpeechButton
-                size="md"
-                onTranscription={(text) => {
-                  setForm((prev) => {
-                    const next = prev.requirement + (prev.requirement ? ' ' : '') + text;
-                    updateRequirementCache(next);
-                    return { ...prev, requirement: next };
-                  });
-                }}
-              />
+                {/* Voice input */}
+                <SpeechButton
+                  size="md"
+                  onTranscription={(text) => {
+                    setForm((prev) => {
+                      const next = prev.requirement + (prev.requirement ? ' ' : '') + text;
+                      updateRequirementCache(next);
+                      return { ...prev, requirement: next };
+                    });
+                  }}
+                />
 
-              {/* Send button */}
-              <button
-                onClick={handleGenerate}
-                disabled={!canGenerate}
-                title={!form.courseMaterials.length ? t('upload.courseMaterialRequired') : undefined}
-                className={cn(
-                  'shrink-0 h-8 rounded-lg flex items-center justify-center gap-1.5 transition-all px-3',
-                  canGenerate
-                    ? 'bg-primary text-primary-foreground hover:opacity-90 shadow-sm cursor-pointer'
-                    : 'bg-muted text-muted-foreground/40 cursor-not-allowed',
-                )}
-              >
-                <span className="text-xs font-medium">{t('toolbar.enterClassroom')}</span>
-                <ArrowUp className="size-3.5" />
-              </button>
+                {/* Send button */}
+                <button
+                  onClick={handleGenerate}
+                  disabled={!canGenerate}
+                  title={!form.courseMaterials.length ? t('upload.courseMaterialRequired') : undefined}
+                  className={cn(
+                    'shrink-0 h-8 rounded-lg flex items-center justify-center gap-1.5 transition-all px-3',
+                    canGenerate
+                      ? 'bg-primary text-primary-foreground hover:opacity-90 shadow-sm cursor-pointer'
+                      : 'bg-muted text-muted-foreground/40 cursor-not-allowed',
+                  )}
+                >
+                  <span className="text-xs font-medium">{t('toolbar.enterClassroom')}</span>
+                  <ArrowUp className="size-3.5" />
+                </button>
+              </div>
             </div>
           </div>
         </motion.div>

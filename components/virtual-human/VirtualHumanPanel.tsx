@@ -8,13 +8,14 @@ import { useI18n } from '@/lib/hooks/use-i18n';
 interface VirtualHumanPanelProps {
   readonly speech: string | null;
   readonly playing: boolean;
+  readonly isPresenting?: boolean;
   readonly onActiveChange?: (active: boolean) => void;
 }
 
 type AvatarInstance = InstanceType<typeof AvatarPlatform>;
 type AvatarPlatformConstructor = typeof AvatarPlatform;
 
-export function VirtualHumanPanel({ speech, playing, onActiveChange }: VirtualHumanPanelProps) {
+export function VirtualHumanPanel({ speech, playing, isPresenting = false, onActiveChange }: VirtualHumanPanelProps) {
   const { t } = useI18n();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const avatarRef = useRef<AvatarInstance | null>(null);
@@ -31,12 +32,17 @@ export function VirtualHumanPanel({ speech, playing, onActiveChange }: VirtualHu
   const [error, setError] = useState<string | null>(null);
   const [avatarReady, setAvatarReady] = useState(false);
   const [needsUserPlayback, setNeedsUserPlayback] = useState(false);
-  const [startRequested, setStartRequested] = useState(false);
+  const [startRequested, setStartRequested] = useState(true);
   const selectedAvatarId = useSettingsStore((s) => s.virtualHumanAvatarId);
   const selectedVoiceId = useSettingsStore((s) => s.virtualHumanVoiceId);
   const bilingual = useSettingsStore((s) => s.virtualHumanBilingual);
   const chineseVoiceId = useSettingsStore((s) => s.virtualHumanChineseVoiceId);
   const englishVoiceId = useSettingsStore((s) => s.virtualHumanEnglishVoiceId);
+  const backgroundMode = useSettingsStore((s) => s.virtualHumanBackgroundMode);
+  const customBackground = useSettingsStore((s) => s.virtualHumanCustomBackground);
+  const backgroundZoom = useSettingsStore((s) => s.virtualHumanBackgroundZoom);
+  const backgroundPositionX = useSettingsStore((s) => s.virtualHumanBackgroundPositionX);
+  const backgroundPositionY = useSettingsStore((s) => s.virtualHumanBackgroundPositionY);
   const isChineseSpeech = !!speech && /[\u3400-\u9fff]/.test(speech);
   const activeVoiceId = bilingual
     ? (isChineseSpeech ? chineseVoiceId : englishVoiceId) || selectedVoiceId || config?.vcn || ''
@@ -79,10 +85,22 @@ export function VirtualHumanPanel({ speech, playing, onActiveChange }: VirtualHu
           sceneId: config.sceneId!,
         });
         avatar.setGlobalParams({
-          stream: { protocol: 'xrtc', fps: 25, bitrate: 1200 * 1024 },
+          stream: {
+            protocol: 'xrtc',
+            fps: 25,
+            bitrate: 1200 * 1024,
+            alpha: backgroundMode === 'green' ? 0 : 1,
+          },
           avatar: Object.assign(
             { avatar_id: avatarId, width: 360, height: 640 },
-            { stream: { protocol: 'xrtc', fps: 25, bitrate: 1200 } },
+            {
+              stream: {
+                protocol: 'xrtc',
+                fps: 25,
+                bitrate: 1200,
+                alpha: backgroundMode === 'green' ? 0 : 1,
+              },
+            },
           ),
           tts: { vcn, speed: 50, pitch: 50, volume: 50 },
         });
@@ -107,6 +125,7 @@ export function VirtualHumanPanel({ speech, playing, onActiveChange }: VirtualHu
           const message = cause instanceof Error ? cause.message : '数字人启动失败';
           if (/notallowed|user.?interact|autoplay/i.test(message)) setNeedsUserPlayback(true);
           setError(message);
+          setStartRequested(false);
         }
       }
     })();
@@ -118,10 +137,9 @@ export function VirtualHumanPanel({ speech, playing, onActiveChange }: VirtualHu
       avatarRef.current = null;
       setAvatarReady(false);
       setNeedsUserPlayback(false);
-      setStartRequested(false);
       onActiveChange?.(false);
     };
-  }, [config, onActiveChange, selectedAvatarId, startRequested, startVoiceId]);
+  }, [backgroundMode, config, onActiveChange, selectedAvatarId, startRequested, startVoiceId]);
 
   useEffect(() => {
     if (!playing || !speech || speech === lastSpeechRef.current || !avatarRef.current) return;
@@ -160,10 +178,26 @@ export function VirtualHumanPanel({ speech, playing, onActiveChange }: VirtualHu
   if (!config?.enabled) return null;
   return (
     <aside
-      className="relative flex h-64 min-h-0 w-full max-w-[280px] shrink-0 flex-col overflow-hidden rounded-lg border border-gray-200 bg-gray-950 shadow-lg dark:border-gray-700 lg:h-full"
+      className={
+        isPresenting
+          ? 'absolute bottom-3 left-3 z-[120] flex h-[52dvh] w-auto min-h-[135px] max-h-[270px] min-w-[76px] max-w-[170px] aspect-[9/16] flex-col overflow-hidden rounded-none border-0 shadow-none'
+          : 'relative flex aspect-[9/16] h-64 min-h-0 w-auto max-w-[280px] shrink-0 self-center flex-col overflow-hidden rounded-lg border border-gray-200 shadow-lg dark:border-gray-700 lg:h-full lg:self-auto'
+      }
       aria-label="讯飞数字人"
     >
-      <div ref={wrapperRef} className="min-h-0 flex-1 bg-black" />
+      {backgroundMode === 'custom' && customBackground && (
+        <img
+          src={customBackground}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 size-full object-cover"
+          style={{
+            transform: `translate(${backgroundPositionX}%, ${backgroundPositionY}%) scale(${backgroundZoom})`,
+            transformOrigin: 'center',
+          }}
+        />
+      )}
+      <div ref={wrapperRef} className="relative z-[1] min-h-0 flex-1 bg-transparent" />
       {!startRequested && !avatarReady && (
         <button
           type="button"

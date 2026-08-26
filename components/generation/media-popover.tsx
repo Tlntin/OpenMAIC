@@ -309,10 +309,10 @@ export function MediaPopover({ onSettingsOpen }: MediaPopoverProps) {
       </PopoverTrigger>
 
       <PopoverContent
-        align="start"
+        align="center"
         side="bottom"
-        avoidCollisions={false}
-        className="w-[min(34rem,calc(100vw-1rem))] p-0"
+        collisionPadding={8}
+        className="w-[min(34rem,calc(100vw-2rem))] max-h-[min(32rem,calc(100dvh-7rem))] overflow-y-auto p-0"
       >
         {/* ── Tab bar (segmented control) ── */}
         <div className="p-2 pb-0">

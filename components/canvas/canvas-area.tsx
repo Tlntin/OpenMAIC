@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Play } from 'lucide-react';
+import { Maximize2, Minimize2, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SceneRenderer } from '@/components/stage/scene-renderer';
 import { SceneProvider } from '@/lib/contexts/scene-context';
@@ -27,6 +27,7 @@ interface CanvasAreaProps extends CanvasToolbarProps {
   readonly currentSpeech?: string | null;
   readonly onVirtualHumanActiveChange?: (active: boolean) => void;
   readonly virtualHumanEnabled?: boolean;
+  readonly presentationLayout?: boolean;
 }
 
 export function CanvasArea({
@@ -61,9 +62,12 @@ export function CanvasArea({
   currentSpeech,
   onVirtualHumanActiveChange,
   virtualHumanEnabled,
+  presentationLayout,
 }: CanvasAreaProps) {
   const { t } = useI18n();
   const virtualHumanPlaybackScope = useSettingsStore((s) => s.virtualHumanPlaybackScope);
+  const presentationSpeech = (isLiveSession ? currentSpeech : lectureSpeech) ?? null;
+  const showPresentationLayout = presentationLayout ?? isPresenting;
   const showControls = mode === 'playback' && !whiteboardOpen;
   const showPlayHint =
     showControls &&
@@ -97,12 +101,23 @@ export function CanvasArea({
   );
 
   return (
-    <div className="w-full h-full flex flex-col bg-gray-50 dark:bg-gray-900 group/canvas">
+    <div
+      className={cn(
+        'w-full h-full flex flex-col bg-gray-50 dark:bg-gray-900 group/canvas',
+        showPresentationLayout && 'bg-black dark:bg-black',
+      )}
+    >
       {/* Slide area — takes remaining space */}
-      <div className="flex min-h-0 flex-1 flex-col gap-2 p-2 lg:flex-row">
+      <div
+        className={cn(
+          'flex min-h-0 flex-1',
+          showPresentationLayout ? 'relative flex-row gap-0 p-0' : 'flex-col gap-2 p-2 lg:flex-row',
+        )}
+      >
         <div
           className={cn(
-            'flex-1 min-h-0 relative overflow-hidden flex items-center justify-center p-2 transition-colors duration-500',
+            'flex-1 min-h-0 relative overflow-hidden flex items-center justify-center transition-colors duration-500',
+            showPresentationLayout ? 'p-0' : 'p-2',
             currentScene?.type === 'interactive'
               ? 'bg-blue-50/30 dark:bg-blue-900/10'
               : 'bg-gray-50/30 dark:bg-gray-900/30',
@@ -111,6 +126,7 @@ export function CanvasArea({
           <div
             className={cn(
               'aspect-[16/9] h-full max-h-full max-w-full bg-white dark:bg-gray-800 shadow-2xl rounded-lg overflow-hidden relative transition-all duration-700',
+              showPresentationLayout && 'rounded-none shadow-none ring-0',
               showControls && !isLiveSession && currentScene?.type === 'slide' && 'cursor-pointer',
               currentScene?.type === 'interactive'
                 ? 'shadow-blue-200/50 dark:shadow-blue-900/50 ring-1 ring-blue-900/5 dark:ring-blue-500/10'
@@ -209,9 +225,32 @@ export function CanvasArea({
 
             {/* Scene Number Badge */}
             {currentScene && (
-              <div className="absolute top-4 right-4 text-gray-200 dark:text-gray-700 font-black text-4xl opacity-50 pointer-events-none select-none mix-blend-multiply dark:mix-blend-screen">
+              <div className="absolute top-4 left-4 text-gray-200 dark:text-gray-700 font-black text-4xl opacity-50 pointer-events-none select-none mix-blend-multiply dark:mix-blend-screen">
                 {(currentSceneIndex + 1).toString().padStart(2, '0')}
               </div>
+            )}
+
+            {/* Keep a fullscreen affordance on the slide itself. The bottom
+                toolbar is merged into the roundtable during playback, so it
+                is otherwise unavailable at the most natural touch target. */}
+            {onTogglePresentation && currentScene?.type === 'slide' && (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onTogglePresentation();
+                }}
+                className={cn(
+                  'absolute right-3 top-3 z-[115] grid size-9 place-items-center rounded-md shadow-sm ring-1 backdrop-blur-sm transition-colors',
+                  isPresenting
+                    ? 'bg-black/45 text-white ring-white/25 hover:bg-black/65'
+                    : 'bg-white/85 text-gray-500 ring-gray-200/70 hover:bg-white hover:text-gray-800 dark:bg-gray-800/85 dark:text-gray-300 dark:ring-gray-700/70 dark:hover:bg-gray-800 dark:hover:text-white',
+                )}
+                aria-label={isPresenting ? t('stage.exitFullscreen') : t('stage.fullscreen')}
+                title={isPresenting ? t('stage.exitFullscreen') : t('stage.fullscreen')}
+              >
+                {isPresenting ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+              </button>
             )}
 
             {/* Play hint — breathing button when idle or paused (slides only) */}
@@ -255,6 +294,17 @@ export function CanvasArea({
               )}
             </AnimatePresence>
           </div>
+
+          {/* Cinema-style captions are the only conversation UI kept in
+              presentation fullscreen. Keep them readable without covering
+              the slide's central content. */}
+          {showPresentationLayout && presentationSpeech && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-1 z-[125] flex justify-center px-3 sm:bottom-2 sm:px-6">
+              <div className="max-h-[20dvh] max-w-[min(860px,calc(100vw-1.5rem))] overflow-y-auto rounded bg-black/45 px-3 py-1.5 text-center text-xs leading-relaxed text-white shadow-md backdrop-blur-[1px] sm:px-5 sm:py-2 sm:text-sm">
+                {presentationSpeech}
+              </div>
+            </div>
+          )}
         </div>
         {mode === 'playback' &&
           virtualHumanEnabled &&
@@ -262,6 +312,7 @@ export function CanvasArea({
           <VirtualHumanPanel
             speech={(isLiveSession ? currentSpeech : lectureSpeech) ?? null}
             playing={engineState === 'playing' || (!!isLiveSession && !!currentSpeech)}
+            isPresenting={showPresentationLayout}
             onActiveChange={onVirtualHumanActiveChange}
           />
         )}

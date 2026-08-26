@@ -29,6 +29,8 @@ import {
   UserRound,
   Plus,
   CreditCard,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import { useSettingsStore } from '@/lib/store/settings';
@@ -284,6 +286,9 @@ export function SettingsDialog({ open, onOpenChange, initialSection }: SettingsD
 
   // Resizable column widths
   const [sidebarWidth, setSidebarWidth] = useState(192);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches,
+  );
   const [providerListWidth, setProviderListWidth] = useState(192);
   const [isResizing, setIsResizing] = useState(false);
   const resizeRef = useRef<{
@@ -743,12 +748,33 @@ export function SettingsDialog({ open, onOpenChange, initialSection }: SettingsD
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="h-[85vh] p-0 gap-0 block" showCloseButton={false}>
+      <DialogContent
+        className="h-[100dvh] max-h-[100dvh] w-screen max-w-none rounded-none p-0 gap-0 block sm:h-[min(850px,calc(100dvh-2rem))] sm:w-[min(1100px,calc(100vw-2rem))] sm:rounded-xl"
+        showCloseButton={false}
+      >
         <DialogTitle className="sr-only">{t('settings.title')}</DialogTitle>
         <DialogDescription className="sr-only">{t('settings.description')}</DialogDescription>
         <div className="flex h-full overflow-hidden">
           {/* Left Sidebar - Navigation */}
-          <div className="flex-shrink-0 bg-muted/30 p-3 space-y-1" style={{ width: sidebarWidth }}>
+          <div
+            className={cn(
+              'flex-shrink-0 bg-muted/30 p-3 space-y-1 transition-[width,padding] duration-200',
+              sidebarCollapsed &&
+                'w-14 p-2 [&>button]:justify-center [&>button]:gap-0 [&>button]:px-2 [&>button>span]:hidden',
+            )}
+            style={sidebarCollapsed ? undefined : { width: sidebarWidth }}
+          >
+            <div className={cn('flex pb-1', sidebarCollapsed ? 'justify-center' : 'justify-end')}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+                aria-label={sidebarCollapsed ? t('settings.expandSidebar') : t('settings.collapseSidebar')}
+                title={sidebarCollapsed ? t('settings.expandSidebar') : t('settings.collapseSidebar')}
+              >
+                {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+              </Button>
+            </div>
             <button
               onClick={() => setActiveSection('token-plan')}
               className={cn(

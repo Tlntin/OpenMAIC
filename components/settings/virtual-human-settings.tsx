@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import { UserRound } from 'lucide-react';
+import { ImageIcon, RotateCcw, Upload, UserRound } from 'lucide-react';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import { useSettingsStore } from '@/lib/store/settings';
 import { VirtualHumanResourcePicker } from '@/components/generation/media-popover';
@@ -38,7 +38,16 @@ export function VirtualHumanSettings() {
   const cropDragRef = useRef(false);
   const avatarSource = useSettingsStore((s) => s.virtualHumanAvatarSource);
   const playbackScope = useSettingsStore((s) => s.virtualHumanPlaybackScope);
+  const backgroundMode = useSettingsStore((s) => s.virtualHumanBackgroundMode);
+  const customBackground = useSettingsStore((s) => s.virtualHumanCustomBackground);
+  const backgroundZoom = useSettingsStore((s) => s.virtualHumanBackgroundZoom);
+  const backgroundPositionX = useSettingsStore((s) => s.virtualHumanBackgroundPositionX);
+  const backgroundPositionY = useSettingsStore((s) => s.virtualHumanBackgroundPositionY);
   const setPlaybackScope = useSettingsStore((s) => s.setVirtualHumanPlaybackScope);
+  const setBackgroundMode = useSettingsStore((s) => s.setVirtualHumanBackgroundMode);
+  const setCustomBackground = useSettingsStore((s) => s.setVirtualHumanCustomBackground);
+  const setBackgroundZoom = useSettingsStore((s) => s.setVirtualHumanBackgroundZoom);
+  const setBackgroundPosition = useSettingsStore((s) => s.setVirtualHumanBackgroundPosition);
   const setAvatarSource = useSettingsStore((s) => s.setVirtualHumanAvatarSource);
   const setCustomAvatar = useSettingsStore((s) => s.setVirtualHumanCustomAvatar);
   const setVoiceId = useSettingsStore((s) => s.setVirtualHumanVoiceId);
@@ -49,6 +58,12 @@ export function VirtualHumanSettings() {
   const setChineseAvatarId = useSettingsStore((s) => s.setVirtualHumanChineseAvatarId);
   const setEnglishAvatarId = useSettingsStore((s) => s.setVirtualHumanEnglishAvatarId);
   const [config, setConfig] = useState<VirtualHumanConfig | null>(null);
+  const backgroundInputRef = useRef<HTMLInputElement>(null);
+  const backgroundDragRef = useRef<{
+    pointerId: number;
+    x: number;
+    y: number;
+  } | null>(null);
   const languageAvatarId = configLanguage === 'zh' ? chineseAvatarId : englishAvatarId;
   const languageVoiceId = configLanguage === 'zh' ? chineseVoiceId : englishVoiceId;
   const activeAvatarId = bilingual
@@ -61,7 +76,7 @@ export function VirtualHumanSettings() {
   const chineseVoice = config?.voices?.find((item) => item.id === chineseVoiceId);
   const englishVoice = config?.voices?.find((item) => item.id === englishVoiceId);
   const currentAvatarName = selectedAvatar?.name || config?.avatarName || avatarId || config?.avatarId;
-  const [activeTab, setActiveTab] = useState<'resources' | 'crop'>('resources');
+  const [activeTab, setActiveTab] = useState<'resources' | 'crop' | 'background'>('resources');
 
   useEffect(() => {
     fetch('/api/xfyun/avatar-config')
@@ -166,6 +181,13 @@ export function VirtualHumanSettings() {
           className={`flex-1 rounded-md px-3 py-2 text-sm ${activeTab === 'crop' ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground'}`}
         >
           {t('media.avatarCropTab')}
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('background')}
+          className={`flex-1 rounded-md px-3 py-2 text-sm ${activeTab === 'background' ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground'}`}
+        >
+          {t('media.virtualHumanBackgroundTab')}
         </button>
       </div>
       {activeTab === 'resources' && <div className="order-3">
@@ -342,6 +364,193 @@ export function VirtualHumanSettings() {
         </div>
         <p className="text-xs text-muted-foreground">{t('media.avatarCropHint')}</p>
       </div>}
+      {activeTab === 'background' && (
+        <div className="order-3 max-w-xl space-y-4 rounded-lg border bg-muted/20 p-4">
+          <div>
+            <p className="text-sm font-medium">{t('media.virtualHumanBackground')}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t('media.virtualHumanBackgroundHint')}
+            </p>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => setBackgroundMode('green')}
+              className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-md border px-2 py-3 text-xs transition-colors ${backgroundMode === 'green' ? 'border-primary bg-primary/10 ring-1 ring-primary/30' : 'border-border/50 hover:border-primary/50'}`}
+            >
+              <span className="size-8 rounded border border-black/10 bg-[#78a064]" />
+              {t('media.virtualHumanBackgroundGreen')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setBackgroundMode('transparent')}
+              className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-md border px-2 py-3 text-xs transition-colors ${backgroundMode === 'transparent' ? 'border-primary bg-primary/10 ring-1 ring-primary/30' : 'border-border/50 hover:border-primary/50'}`}
+            >
+              <span className="grid size-8 place-items-center rounded border border-dashed bg-background">
+                <ImageIcon className="size-4 text-muted-foreground" />
+              </span>
+              {t('media.virtualHumanBackgroundTransparent')}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                customBackground
+                  ? setBackgroundMode('custom')
+                  : backgroundInputRef.current?.click()
+              }
+              className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-md border px-2 py-3 text-xs transition-colors ${backgroundMode === 'custom' ? 'border-primary bg-primary/10 ring-1 ring-primary/30' : 'border-border/50 hover:border-primary/50'}`}
+            >
+              {customBackground ? (
+                <img
+                  src={customBackground}
+                  alt=""
+                  className="size-8 rounded border object-cover"
+                />
+              ) : (
+                <span className="grid size-8 place-items-center rounded border bg-background">
+                  <Upload className="size-4 text-muted-foreground" />
+                </span>
+              )}
+              {t('media.virtualHumanBackgroundCustom')}
+            </button>
+          </div>
+          <input
+            ref={backgroundInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              const reader = new FileReader();
+              reader.onload = () => setCustomBackground(String(reader.result));
+              reader.readAsDataURL(file);
+              event.currentTarget.value = '';
+            }}
+          />
+          {backgroundMode === 'custom' && customBackground && (
+            <div className="space-y-3">
+              <div className="flex flex-col items-start gap-4 sm:flex-row">
+                <div
+                  className="relative h-64 w-36 shrink-0 touch-none cursor-move overflow-hidden rounded-md border bg-muted shadow-sm"
+                  style={{ width: 144, height: 256 }}
+                  onWheel={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setBackgroundZoom(
+                      useSettingsStore.getState().virtualHumanBackgroundZoom -
+                        event.deltaY * 0.0015,
+                    );
+                  }}
+                  onPointerDown={(event) => {
+                    backgroundDragRef.current = {
+                      pointerId: event.pointerId,
+                      x: event.clientX,
+                      y: event.clientY,
+                    };
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                  }}
+                  onPointerMove={(event) => {
+                    const drag = backgroundDragRef.current;
+                    if (!drag || drag.pointerId !== event.pointerId) return;
+                    const bounds = event.currentTarget.getBoundingClientRect();
+                    const deltaX = ((event.clientX - drag.x) / bounds.width) * 100;
+                    const deltaY = ((event.clientY - drag.y) / bounds.height) * 100;
+                    backgroundDragRef.current = {
+                      pointerId: event.pointerId,
+                      x: event.clientX,
+                      y: event.clientY,
+                    };
+                    const settings = useSettingsStore.getState();
+                    setBackgroundPosition(
+                      settings.virtualHumanBackgroundPositionX + deltaX,
+                      settings.virtualHumanBackgroundPositionY + deltaY,
+                    );
+                  }}
+                  onPointerUp={(event) => {
+                    backgroundDragRef.current = null;
+                    event.currentTarget.releasePointerCapture(event.pointerId);
+                  }}
+                  onPointerCancel={() => {
+                    backgroundDragRef.current = null;
+                  }}
+                >
+                  <img
+                    src={customBackground}
+                    alt=""
+                    draggable={false}
+                    className="pointer-events-none absolute inset-0 size-full select-none object-cover"
+                    style={{
+                      transform: `translate(${backgroundPositionX}%, ${backgroundPositionY}%) scale(${backgroundZoom})`,
+                      transformOrigin: 'center',
+                    }}
+                  />
+                  <div className="pointer-events-none absolute inset-0 border border-white/70 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.16)]" />
+                  <span className="pointer-events-none absolute right-1.5 top-1.5 rounded bg-black/65 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                    9:16
+                  </span>
+                </div>
+                <div className="min-w-0 flex-1 space-y-4">
+                  <p className="text-xs text-muted-foreground">
+                    {t('media.virtualHumanBackgroundCropHint')}
+                  </p>
+                  <label className="block space-y-2 text-xs">
+                    <span className="flex items-center justify-between gap-4">
+                      <span>{t('media.virtualHumanBackgroundZoom')}</span>
+                      <span className="tabular-nums text-muted-foreground">
+                        {Math.round(backgroundZoom * 100)}%
+                      </span>
+                    </span>
+                    <input
+                      type="range"
+                      min={1}
+                      max={3}
+                      step={0.05}
+                      value={backgroundZoom}
+                      onChange={(event) => setBackgroundZoom(Number(event.target.value))}
+                      className="w-full accent-primary"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBackgroundZoom(1.15);
+                      setBackgroundPosition(0, 0);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-xs hover:bg-muted"
+                  >
+                    <RotateCcw className="size-3.5" />
+                    {t('media.virtualHumanBackgroundCropReset')}
+                  </button>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => backgroundInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-xs hover:bg-muted"
+                >
+                  <Upload className="size-3.5" />
+                  {t('media.virtualHumanBackgroundReplace')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCustomBackground('')}
+                  className="inline-flex items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-xs hover:bg-muted"
+                >
+                  <RotateCcw className="size-3.5" />
+                  {t('media.virtualHumanBackgroundReset')}
+                </button>
+              </div>
+            </div>
+          )}
+          {backgroundMode !== 'green' && (
+            <p className="text-xs text-muted-foreground">
+              {t('media.virtualHumanTransparencySupportHint')}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

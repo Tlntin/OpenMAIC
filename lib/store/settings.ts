@@ -204,6 +204,11 @@ export interface SettingsState {
   /** Use XFYun virtual human speech instead of generated lecture TTS. */
   virtualHumanEnabled: boolean;
   virtualHumanPlaybackScope: 'lecture' | 'lecture-and-qa';
+  virtualHumanBackgroundMode: 'green' | 'transparent' | 'custom';
+  virtualHumanCustomBackground: string;
+  virtualHumanBackgroundZoom: number;
+  virtualHumanBackgroundPositionX: number;
+  virtualHumanBackgroundPositionY: number;
   virtualHumanUseDigitalAvatar: boolean;
   virtualHumanAvatarSource: 'digital' | 'default' | 'custom';
   virtualHumanCustomAvatar: string;
@@ -319,6 +324,10 @@ export interface SettingsState {
   setASREnabled: (enabled: boolean) => void;
   setVirtualHumanEnabled: (enabled: boolean) => void;
   setVirtualHumanPlaybackScope: (scope: 'lecture' | 'lecture-and-qa') => void;
+  setVirtualHumanBackgroundMode: (mode: 'green' | 'transparent' | 'custom') => void;
+  setVirtualHumanCustomBackground: (background: string) => void;
+  setVirtualHumanBackgroundZoom: (zoom: number) => void;
+  setVirtualHumanBackgroundPosition: (x: number, y: number) => void;
   setVirtualHumanUseDigitalAvatar: (enabled: boolean) => void;
   setVirtualHumanAvatarSource: (source: 'digital' | 'default' | 'custom') => void;
   setVirtualHumanCustomAvatar: (avatar: string) => void;
@@ -955,6 +964,11 @@ export const useSettingsStore = create<SettingsState>()(
         asrEnabled: true,
         virtualHumanEnabled: false,
         virtualHumanPlaybackScope: 'lecture',
+        virtualHumanBackgroundMode: 'green',
+        virtualHumanCustomBackground: '',
+        virtualHumanBackgroundZoom: 1.15,
+        virtualHumanBackgroundPositionX: 0,
+        virtualHumanBackgroundPositionY: 0,
         virtualHumanUseDigitalAvatar: true,
         virtualHumanAvatarSource: 'digital',
         virtualHumanCustomAvatar: '',
@@ -1315,6 +1329,40 @@ export const useSettingsStore = create<SettingsState>()(
               : { virtualHumanEnabled: false },
           ),
         setVirtualHumanPlaybackScope: (scope) => set({ virtualHumanPlaybackScope: scope }),
+        setVirtualHumanBackgroundMode: (mode) => set({ virtualHumanBackgroundMode: mode }),
+        setVirtualHumanCustomBackground: (background) =>
+          set({
+            virtualHumanCustomBackground: background,
+            virtualHumanBackgroundMode: background ? 'custom' : 'green',
+            virtualHumanBackgroundZoom: 1.15,
+            virtualHumanBackgroundPositionX: 0,
+            virtualHumanBackgroundPositionY: 0,
+          }),
+        setVirtualHumanBackgroundZoom: (zoom) =>
+          set((state) => {
+            const nextZoom = Math.max(1, Math.min(3, zoom));
+            const maxOffset = ((nextZoom - 1) / nextZoom) * 50;
+            return {
+              virtualHumanBackgroundZoom: nextZoom,
+              virtualHumanBackgroundPositionX: Math.max(
+                -maxOffset,
+                Math.min(maxOffset, state.virtualHumanBackgroundPositionX),
+              ),
+              virtualHumanBackgroundPositionY: Math.max(
+                -maxOffset,
+                Math.min(maxOffset, state.virtualHumanBackgroundPositionY),
+              ),
+            };
+          }),
+        setVirtualHumanBackgroundPosition: (x, y) =>
+          set((state) => {
+            const maxOffset =
+              ((state.virtualHumanBackgroundZoom - 1) / state.virtualHumanBackgroundZoom) * 50;
+            return {
+              virtualHumanBackgroundPositionX: Math.max(-maxOffset, Math.min(maxOffset, x)),
+              virtualHumanBackgroundPositionY: Math.max(-maxOffset, Math.min(maxOffset, y)),
+            };
+          }),
         setVirtualHumanUseDigitalAvatar: (enabled) => set({ virtualHumanUseDigitalAvatar: enabled }),
         setVirtualHumanAvatarSource: (source) => set({
           virtualHumanAvatarSource: source,

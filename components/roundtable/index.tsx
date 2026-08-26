@@ -24,7 +24,6 @@ import { useI18n } from '@/lib/hooks/use-i18n';
 import { toast } from 'sonner';
 import { useSettingsStore, PLAYBACK_SPEEDS } from '@/lib/store/settings';
 import { ProactiveCard } from '@/components/chat/proactive-card';
-import { PresentationSpeechOverlay } from '@/components/roundtable/presentation-speech-overlay';
 import { AvatarDisplay } from '@/components/ui/avatar-display';
 import { HoverCard, HoverCardTrigger, HoverCardContent } from '@/components/ui/hover-card';
 import { useAgentRegistry } from '@/lib/orchestration/registry/store';
@@ -195,7 +194,6 @@ export function Roundtable({
   const setTTSMuted = useSettingsStore((s) => s.setTTSMuted);
   const ttsEnabled = useSettingsStore((state) => state.ttsEnabled);
   const asrEnabled = useSettingsStore((state) => state.asrEnabled);
-  const chatAreaWidth = useSettingsStore((s) => s.chatAreaWidth);
   const ttsVolume = useSettingsStore((s) => s.ttsVolume);
   const setTTSVolume = useSettingsStore((s) => s.setTTSVolume);
   const autoPlayLecture = useSettingsStore((s) => s.autoPlayLecture);
@@ -584,19 +582,6 @@ export function Roundtable({
           ? 'teacher'
           : 'idle';
 
-  // Enriched playbackView that includes userMessage overlay for bubbleRole/sourceText
-  const enrichedPlaybackView: PlaybackView = playbackView
-    ? { ...playbackView, bubbleRole, sourceText, activeRole: activeRole ?? playbackView.activeRole }
-    : {
-        phase: 'idle' as const,
-        sourceText,
-        bubbleRole,
-        activeRole,
-        buttonState: 'none' as const,
-        isInLiveFlow: false,
-        isTopicActive: false,
-      };
-
   // Show stop button whenever there's an active QA/discussion session or live mode.
   // sessionType is only cleared in doSessionCleanup, so this stays stable through
   // brief loading gaps (e.g. between user message and agent SSE response).
@@ -622,32 +607,10 @@ export function Roundtable({
     ? getAgentConfig(discussionRequest.agentId || '')
     : null;
 
-  const handlePresentationBubbleClick = useCallback(() => {
-    if (isTopicPending) {
-      onResumeTopic?.();
-      return;
-    }
-    if (isInLiveFlow) {
-      if (isDiscussionPaused) {
-        onDiscussionResume?.();
-      } else if (!thinkingState && currentSpeech) {
-        onDiscussionPause?.();
-      }
-      return;
-    }
-    onPlayPause?.();
-  }, [
-    isTopicPending,
-    isInLiveFlow,
-    isDiscussionPaused,
-    thinkingState,
-    currentSpeech,
-    onResumeTopic,
-    onDiscussionResume,
-    onDiscussionPause,
-    onPlayPause,
-  ]);
+  const presentationPaused =
+    engineMode === 'idle' || engineMode === 'paused' || !!isDiscussionPaused;
   const showPresentationDock =
+    presentationPaused ||
     !!controlsVisible ||
     !!discussionRequest ||
     isCueUser ||
@@ -697,21 +660,10 @@ export function Roundtable({
   );
 
   if (isPresenting) {
-    return (
-      <div className="h-0 w-full relative z-10 overflow-visible">
-        {/* Speech overlay — fills the full stage area via absolute positioning */}
-        <PresentationSpeechOverlay
-          playbackView={enrichedPlaybackView}
-          participants={initialParticipants}
-          speakingAgentId={speakingAgentId ?? null}
-          isTopicPending={!!isTopicPending}
-          side="left"
-          onBubbleClick={handlePresentationBubbleClick}
-          audioIndicatorState={audioIndicatorState ?? 'idle'}
-          buttonState={enrichedPlaybackView?.buttonState}
-          isPaused={isDiscussionPaused || engineMode === 'paused'}
-        />
+    if (!presentationPaused) return null;
 
+    return (
+      <div className="contents">
         {/* Click-outside backdrop to dismiss input/voice */}
         {(isInputOpen || isVoiceOpen) && (
           <div
@@ -728,9 +680,11 @@ export function Roundtable({
         <div
           className={cn(
             'fixed bottom-0 left-0 z-[40] pointer-events-none flex items-center justify-center transition-all duration-300',
-            controlsVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
+            presentationPaused || controlsVisible
+              ? 'opacity-100 translate-y-0'
+              : 'opacity-0 translate-y-2',
           )}
-          style={{ right: chatCollapsed === false ? (chatAreaWidth ?? 320) : 0 }}
+          style={{ right: 0 }}
         >
           <div className="mb-3 px-2 py-1 rounded-full bg-white/70 dark:bg-black/60 backdrop-blur-xl border border-gray-200/60 dark:border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)] pointer-events-auto">
             {toolbar}
@@ -753,9 +707,7 @@ export function Roundtable({
                 ease: 'easeOut',
               }}
               className="fixed bottom-20 -translate-x-1/2 z-[50] bg-gray-100/80 dark:bg-gray-800/80 backdrop-blur-md text-gray-700 dark:text-white px-3.5 py-1.5 rounded-full text-xs font-medium pointer-events-none"
-              style={{
-                left: `calc((100vw - ${chatCollapsed === false ? (chatAreaWidth ?? 320) : 0}px) / 2)`,
-              }}
+              style={{ left: '50vw' }}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-gray-400 inline-block mr-1.5" />
               {endFlashSessionType === 'discussion'
@@ -767,8 +719,8 @@ export function Roundtable({
 
         {/* ── Center stack: input / voice / thinking — anchored above toolbar ── */}
         <div
-          className="fixed bottom-14 left-0 z-[50] flex flex-col items-center justify-center gap-3 pointer-events-none transition-[right] duration-300"
-          style={{ right: chatCollapsed === false ? (chatAreaWidth ?? 320) : 0 }}
+          className="fixed bottom-24 left-0 z-[135] flex flex-col items-center justify-center gap-3 pointer-events-none transition-[right] duration-300"
+          style={{ right: 0 }}
         >
           {/* Input panel */}
           <AnimatePresence>
@@ -780,7 +732,7 @@ export function Roundtable({
                 exit={{ opacity: 0, scale: 0.95, y: 15, filter: 'blur(4px)' }}
                 className="w-[min(480px,calc(100vw-3rem))] pointer-events-auto"
               >
-                <div className="flex items-center gap-3 bg-white/70 dark:bg-black/60 backdrop-blur-xl rounded-full px-4 py-2 shadow-[0_8px_32px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)] border border-gray-200/60 dark:border-white/10">
+                <div className="flex items-center gap-3 rounded-full border border-gray-300/90 bg-white/95 px-4 py-2 shadow-[0_10px_32px_rgba(0,0,0,0.18)] backdrop-blur-xl dark:border-white/20 dark:bg-gray-950/90 dark:shadow-[0_10px_32px_rgba(0,0,0,0.55)]">
                   <div className="flex-1 min-w-0 flex items-center">
                     <textarea
                       value={inputValue}
@@ -831,7 +783,7 @@ export function Roundtable({
                 exit={{ opacity: 0, scale: 0.9, y: 20, filter: 'blur(4px)' }}
                 className="pointer-events-auto"
               >
-                <div className="flex items-center gap-4 bg-white/70 dark:bg-black/60 backdrop-blur-xl rounded-full px-5 py-3 shadow-[0_8px_32px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)] border border-gray-200/60 dark:border-white/10">
+                <div className="flex items-center gap-4 rounded-full border border-gray-300/90 bg-white/95 px-5 py-3 shadow-[0_10px_32px_rgba(0,0,0,0.18)] backdrop-blur-xl dark:border-white/20 dark:bg-gray-950/90 dark:shadow-[0_10px_32px_rgba(0,0,0,0.55)]">
                   {/* Waveform bars */}
                   <div className="flex items-center gap-0.5 h-8">
                     <VoiceWaveformBars barClassName="bg-gradient-to-t from-purple-400 to-indigo-400" />
@@ -907,25 +859,10 @@ export function Roundtable({
           </AnimatePresence>
         </div>
 
-        {/* ── Right-side stack: bubble + dock — flex column, no hardcoded px ── */}
+        {/* Student input controls stay on the right while presentation is paused. */}
         <div
-          className="fixed bottom-5 z-[48] flex flex-col items-end gap-3 pointer-events-none transition-[right] duration-300"
-          style={{ right: chatCollapsed ? 20 : 20 + (chatAreaWidth ?? 320) }}
+          className="fixed right-3 top-1/2 z-[48] flex -translate-y-1/2 flex-col items-end gap-3 pointer-events-none sm:right-5"
         >
-          {/* Right-side speech bubble (flows above dock via flex) */}
-          <PresentationSpeechOverlay
-            playbackView={enrichedPlaybackView}
-            participants={initialParticipants}
-            speakingAgentId={speakingAgentId ?? null}
-            isTopicPending={!!isTopicPending}
-            userAvatar={userAvatar}
-            side="right"
-            onBubbleClick={handlePresentationBubbleClick}
-            audioIndicatorState={audioIndicatorState ?? 'idle'}
-            buttonState={enrichedPlaybackView?.buttonState}
-            isPaused={isDiscussionPaused || engineMode === 'paused'}
-          />
-
           {/* Dock */}
           <AnimatePresence>
             {showPresentationDock && (
@@ -1120,7 +1057,7 @@ export function Roundtable({
         {/* Left: Teacher identity */}
         <div
           className={cn(
-            'w-[90px] shrink-0 flex flex-col border-r border-gray-100/50 dark:border-gray-700/50 bg-white/40 dark:bg-gray-900/40 overflow-visible relative transition-opacity duration-300',
+            'w-[72px] sm:w-[90px] shrink-0 flex flex-col border-r border-gray-100/50 dark:border-gray-700/50 bg-white/40 dark:bg-gray-900/40 overflow-visible relative transition-opacity duration-300',
             isPresenting && !controlsVisible && 'opacity-0 pointer-events-none',
           )}
         >
@@ -1247,7 +1184,7 @@ export function Roundtable({
         </div>
 
         {/* Center: Interaction stage */}
-        <div className="flex-1 relative mx-3 mb-2">
+        <div className="flex-1 relative mx-1 sm:mx-3 mb-2 min-w-0">
           {/* End flash banner (Issue 3) */}
           <AnimatePresence>
             {endFlashVisible && (
@@ -1282,7 +1219,7 @@ export function Roundtable({
                 if (isRecording || isProcessing) cancelRecording();
               }
             }}
-            className="relative w-full h-full rounded-[2.5rem] bg-gradient-to-b from-white/40 to-white/80 dark:from-gray-800/40 dark:to-gray-800/80 backdrop-blur-xl border border-white/50 dark:border-gray-700/50 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.05),inset_0_1px_0_0_rgba(255,255,255,0.9)] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.3)] flex flex-col justify-center px-6 overflow-hidden group transition-all duration-700 cursor-default"
+            className="relative w-full h-full rounded-[2.5rem] bg-gradient-to-b from-white/40 to-white/80 dark:from-gray-800/40 dark:to-gray-800/80 backdrop-blur-xl border border-white/50 dark:border-gray-700/50 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.05),inset_0_1px_0_0_rgba(255,255,255,0.9)] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.3)] flex flex-col justify-center px-3 sm:px-6 overflow-hidden group transition-all duration-700 cursor-default"
           >
             {/* Text input box */}
             <AnimatePresence>
@@ -1620,7 +1557,7 @@ export function Roundtable({
                         onPlayPause?.();
                       }}
                       className={cn(
-                        'relative px-4 pt-2 pb-3 rounded-2xl text-[15px] leading-relaxed transition-all border w-[min(420px,calc(100%-3rem))] group/bubble flex flex-col max-h-[110px]',
+                        'relative px-4 pt-2 pb-3 rounded-2xl text-[13px] sm:text-[15px] leading-relaxed transition-all border w-[min(420px,calc(100%-1rem))] sm:w-[min(420px,calc(100%-3rem))] group/bubble flex flex-col max-h-[128px] sm:max-h-[110px]',
                         bubbleRole === 'teacher' ? 'pl-4 pr-10' : 'pl-4 pr-10',
                         bubbleRole === 'user'
                           ? 'bg-purple-600/95 dark:bg-purple-500/95 backdrop-blur-sm border-purple-400/40 dark:border-purple-300/40 text-white rounded-br-sm shadow-md shadow-purple-300/30 dark:shadow-purple-800/30'
@@ -1823,7 +1760,7 @@ export function Roundtable({
         {/* Right: Participants area */}
         <div
           className={cn(
-            'w-[140px] shrink-0 flex flex-col py-3 border-l border-gray-100/50 dark:border-gray-700/50 bg-gray-50/30 dark:bg-gray-900/30 overflow-visible transition-opacity duration-300',
+            'w-[112px] sm:w-[140px] shrink-0 flex flex-col py-3 border-l border-gray-100/50 dark:border-gray-700/50 bg-gray-50/30 dark:bg-gray-900/30 overflow-visible transition-opacity duration-300',
             isPresenting && !controlsVisible && 'opacity-0 pointer-events-none',
           )}
         >
@@ -2022,7 +1959,7 @@ export function Roundtable({
           <div className="mx-auto my-1.5 w-8 h-px bg-gray-200 dark:bg-gray-700 opacity-50 shrink-0" />
 
           {/* User avatar + interaction buttons */}
-          <div className="flex-1 flex items-center justify-center gap-3 px-2 min-h-0">
+          <div className="flex-1 flex items-center justify-center gap-1 sm:gap-3 px-1 sm:px-2 min-h-0">
             <div className="flex flex-col gap-1.5 shrink-0">
               {isSendCooldown ? (
                 /* Unified cooldown indicator — replaces both buttons with a single dot wave */

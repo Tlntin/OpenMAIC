@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import { useStageStore } from '@/lib/store';
 import { PENDING_SCENE_ID } from '@/lib/store/stage';
@@ -54,6 +55,18 @@ import {
 } from '@/components/ui/alert-dialog';
 import { AlertTriangle } from 'lucide-react';
 import { VisuallyHidden } from 'radix-ui';
+
+const MOBILE_LANDSCAPE_QUERY = '(orientation: landscape) and (max-height: 600px) and (pointer: coarse)';
+
+function subscribeMobileLandscape(onChange: () => void) {
+  const media = window.matchMedia(MOBILE_LANDSCAPE_QUERY);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+}
+
+function getMobileLandscapeSnapshot() {
+  return window.matchMedia(MOBILE_LANDSCAPE_QUERY).matches;
+}
 
 /**
  * Imperative handle exposed via `ref` so the parent (`Stage`) can tear
@@ -156,6 +169,12 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
     const sceneSwitchRequestRef = useRef(0);
     const sceneSwitchConfirmingRef = useRef(false);
     const [isPresenting, setIsPresenting] = useState(false);
+    const [autoLandscapeDismissed, setAutoLandscapeDismissed] = useState(false);
+    const isMobileLandscape = useSyncExternalStore(
+      subscribeMobileLandscape,
+      getMobileLandscapeSnapshot,
+      () => false,
+    );
     const [controlsVisible, setControlsVisible] = useState(true);
     const [isPresentationInteractionActive, setIsPresentationInteractionActive] = useState(false);
 
@@ -227,6 +246,12 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
     const stageRef = useRef<HTMLDivElement>(null);
     // Guard to prevent double flash when manual stop triggers onDiscussionEnd
     const manualStopRef = useRef(false);
+
+    const handleToggleChatArea = useCallback(() => {
+      const opening = chatAreaCollapsed;
+      setChatAreaCollapsed(!chatAreaCollapsed);
+      if (opening) chatAreaRef.current?.switchToTab('chat');
+    }, [chatAreaCollapsed, setChatAreaCollapsed]);
 
     const updateCurrentPlaybackActionIndex = useCallback((actionIndex: number | null) => {
       currentPlaybackActionIndexRef.current = actionIndex;
@@ -497,15 +522,45 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
 
       try {
         if (document.fullscreenElement === stageElement) {
+          // Prevent the responsive landscape rule from immediately reopening
+          // presentation mode while the browser rotates back after fullscreen.
+          setAutoLandscapeDismissed(true);
           // Unlock Escape key before exiting fullscreen
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (navigator as any).keyboard?.unlock?.();
+          screen.orientation?.unlock?.();
           await document.exitFullscreen();
+          return;
+        }
+
+        // Landscape presentation can also be activated by the responsive
+        // layout without entering the browser Fullscreen API. In that case,
+        // the shrink button should return to the normal classroom layout.
+        if (
+          isMobileLandscape &&
+          currentScene?.type === 'slide' &&
+          !autoLandscapeDismissed
+        ) {
+          setAutoLandscapeDismissed(true);
+          setControlsVisible(true);
           return;
         }
 
         setControlsVisible(true);
         await stageElement.requestFullscreen();
+        // Mobile browsers only rotate into landscape when the page explicitly
+        // locks the orientation from a fullscreen user gesture. This is best
+        // effort because iOS Safari and some embedded webviews reject lock().
+        if (window.matchMedia('(max-width: 639px)').matches) {
+          const orientation = screen.orientation as ScreenOrientation & {
+            lock?: (orientation: 'landscape') => Promise<void>;
+          };
+          try {
+            await orientation.lock?.('landscape');
+          } catch {
+            /* Orientation lock is optional on iOS Safari and embedded webviews. */
+          }
+        }
         // Lock Escape key so it doesn't auto-exit fullscreen (#255)
         // Escape is handled manually in our keydown handler instead
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -516,7 +571,17 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
         // Firefox may deny fullscreen from certain keyboard events (e.g. F11)
         console.warn('[Presentation] Fullscreen request denied — browser policy');
       }
-    }, [setChatAreaCollapsed, setSidebarCollapsed]);
+    }, [
+      autoLandscapeDismissed,
+      currentScene?.type,
+      isMobileLandscape,
+      setChatAreaCollapsed,
+      setSidebarCollapsed,
+    ]);
+
+    useEffect(() => {
+      if (!isMobileLandscape) setAutoLandscapeDismissed(false);
+    }, [isMobileLandscape]);
 
     useEffect(() => {
       const onFullscreenChange = () => {
@@ -527,6 +592,7 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
           // Ensure keyboard unlock on any fullscreen exit
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (navigator as any).keyboard?.unlock?.();
+          screen.orientation?.unlock?.();
           setControlsVisible(true);
           clearPresentationIdleTimer();
         }
@@ -1306,13 +1372,17 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
         }
       : null;
 
+    const autoLandscapePresentation =
+      isMobileLandscape && currentScene?.type === 'slide' && !autoLandscapeDismissed;
+    const presentationLayout = isPresenting || autoLandscapePresentation;
+
     // Scene viewer height — header is 80px when visible, roundtable is
     // 192px in playback mode (autonomous hides it). Mode is guaranteed
     // non-'edit' here since the parent Stage unmounts this component
     // when entering Pro mode.
     const sceneViewerHeight = (() => {
-      const headerHeight = isPresenting ? 0 : 80;
-      const roundtableHeight = mode === 'playback' && !isPresenting ? 192 : 0;
+      const headerHeight = presentationLayout ? 0 : 80;
+      const roundtableHeight = mode === 'playback' && !presentationLayout ? 192 : 0;
       return `calc(100% - ${headerHeight + roundtableHeight}px)`;
     })();
 
@@ -1324,13 +1394,15 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
           isPresenting && !controlsVisible && 'cursor-none',
         )}
       >
-        <SceneSidebar
-          collapsed={sidebarCollapsed}
-          onCollapseChange={setSidebarCollapsed}
-          onSceneSelect={gatedSceneSwitch}
-          onRetryOutline={onRetryOutline}
-          isCourseComplete={isCourseComplete}
-        />
+        {!presentationLayout && (
+          <SceneSidebar
+            collapsed={sidebarCollapsed}
+            onCollapseChange={setSidebarCollapsed}
+            onSceneSelect={gatedSceneSwitch}
+            onRetryOutline={onRetryOutline}
+            isCourseComplete={isCourseComplete}
+          />
+        )}
 
         {/* Main Content Area */}
         <div className="flex-1 flex flex-col overflow-hidden min-w-0 relative">
@@ -1338,7 +1410,7 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
             (passed by the parent Stage) which acquires the cross-tab
             edit lock and then awaits our `teardown()` before flipping
             mode to 'edit'. */}
-          {!isPresenting && (
+          {!presentationLayout && (
             <Header
               currentSceneTitle={
                 currentScene?.title ||
@@ -1379,12 +1451,13 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
               sidebarCollapsed={sidebarCollapsed}
               chatCollapsed={chatAreaCollapsed}
               onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
-              onToggleChat={() => setChatAreaCollapsed(!chatAreaCollapsed)}
+              onToggleChat={handleToggleChatArea}
               onPrevSlide={handlePreviousScene}
               onNextSlide={handleNextScene}
               onPlayPause={handlePlayPause}
               onWhiteboardClose={handleWhiteboardToggle}
-              isPresenting={isPresenting}
+              isPresenting={presentationLayout}
+              presentationLayout={presentationLayout}
               onTogglePresentation={togglePresentation}
               showStopDiscussion={
                 engineMode === 'live' ||
@@ -1416,8 +1489,8 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
             <div
               className={cn(
                 'transition-opacity duration-300',
-                !isPresenting && 'shrink-0',
-                isPresenting && 'absolute inset-x-0 bottom-0 z-20',
+                !presentationLayout && 'shrink-0',
+                presentationLayout && 'absolute inset-0 z-30 pointer-events-none',
               )}
             >
               <Roundtable
@@ -1546,11 +1619,11 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
                 sidebarCollapsed={sidebarCollapsed}
                 chatCollapsed={chatAreaCollapsed}
                 onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
-                onToggleChat={() => setChatAreaCollapsed(!chatAreaCollapsed)}
+                onToggleChat={handleToggleChatArea}
                 onPrevSlide={handlePreviousScene}
                 onNextSlide={handleNextScene}
                 onWhiteboardClose={handleWhiteboardToggle}
-                isPresenting={isPresenting}
+                isPresenting={presentationLayout}
                 controlsVisible={controlsVisible}
                 onTogglePresentation={togglePresentation}
                 onPresentationInteractionChange={setIsPresentationInteractionActive}
@@ -1563,9 +1636,24 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
         {/* Chat Area — playback / autonomous always renders it here; Pro
           (edit) mode unmounts this whole PlaybackChromeRoot, so the
           edit branch has no chat. */}
-        <div className="flex shrink-0">
+        <div
+          className={cn(
+            'flex shrink-0',
+            presentationLayout && chatAreaCollapsed && 'hidden',
+            presentationLayout &&
+              !chatAreaCollapsed &&
+              'fixed inset-0 z-[160] bg-white dark:bg-gray-900',
+            !presentationLayout &&
+              !chatAreaCollapsed &&
+              'max-sm:fixed max-sm:inset-0 max-sm:z-[160] max-sm:bg-white max-sm:dark:bg-gray-900',
+          )}
+        >
           <ChatArea
             ref={chatAreaRef}
+            className={cn(
+              presentationLayout && '!w-full border-l-0',
+              !presentationLayout && 'max-sm:!w-full max-sm:border-l-0',
+            )}
             width={chatAreaWidth}
             onWidthChange={setChatAreaWidth}
             collapsed={chatAreaCollapsed}

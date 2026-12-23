@@ -26,7 +26,8 @@ const nextConfig: NextConfig = {
     '@aws-sdk/s3-request-presigner',
   ],
   experimental: {
-    proxyClientMaxBodySize: '200mb',
+    // Keep above the export API's 300 MiB ZIP cap to allow multipart overhead.
+    proxyClientMaxBodySize: '320mb',
   },
   async headers() {
     const extraAncestors = process.env.ALLOWED_FRAME_ANCESTORS?.trim();

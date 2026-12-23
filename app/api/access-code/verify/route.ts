@@ -29,12 +29,19 @@ export async function POST(request: Request) {
 
   const token = createAccessToken(accessCode);
   const cookieStore = await cookies();
+  const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
+  const secureCookie = forwardedProto
+    ? forwardedProto === 'https'
+    : new URL(request.url).protocol === 'https:';
   cookieStore.set('openmaic_access', token, {
     httpOnly: true,
     sameSite: 'lax',
     path: '/',
     maxAge: 60 * 60 * 24 * 7, // 7 days
-    secure: process.env.NODE_ENV === 'production',
+    // LAN deployments commonly serve the production build over HTTP. A
+    // production-mode flag alone would mark this cookie Secure and make the
+    // access-code session unusable on the LAN origin.
+    secure: secureCookie,
   });
 
   return apiSuccess({ valid: true });

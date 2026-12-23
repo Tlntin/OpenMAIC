@@ -33,6 +33,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { NetworkModeSwitcher } from '@/components/network-mode-switcher';
 import type { StageMode } from '@/lib/types/stage';
 
 interface HeaderControlsProps {
@@ -135,6 +136,8 @@ export function HeaderControls({
         {/* Language — Radix DropdownMenu so its menu portals to body
             and never gets clipped by an ancestor's overflow-hidden. */}
         <LanguageSwitcher />
+
+        <NetworkModeSwitcher />
 
         {/* Theme — same Portal-backed DropdownMenu pattern. Non-modal keeps
             Radix from body scroll-locking a fixed-height classroom layout. */}

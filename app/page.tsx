@@ -81,6 +81,7 @@ import { useImportClassroom } from '@/lib/import/use-import-classroom';
 import { isPptxImportEnabled, shouldShowVocationalTestUi } from '@/lib/config/feature-flags';
 import { useImportPptx } from '@/lib/import/use-import-pptx';
 import { InteractiveModeButton } from '@/components/generation/interactive-mode-button';
+import { NetworkModeSwitcher } from '@/components/network-mode-switcher';
 
 const log = createLogger('Home');
 
@@ -655,6 +656,8 @@ function HomePage() {
       >
         {/* Language Selector */}
         <LanguageSwitcher onOpen={() => setThemeOpen(false)} />
+
+        <NetworkModeSwitcher />
 
         <div className="w-[1px] h-4 bg-gray-200 dark:bg-gray-700" />
 

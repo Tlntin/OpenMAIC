@@ -1904,5 +1904,13 @@
     "title": "Enter Access Code",
     "placeholder": "Access code",
     "error": "Invalid access code. Please try again."
+  },
+  "networkMode": {
+    "title": "Network access",
+    "lan": "LAN",
+    "lanHint": "Faster large-file uploads",
+    "public": "Public internet",
+    "publicHint": "Online avatar connection available",
+    "lanAvatarWarning": "Avatars cannot connect online in LAN mode"
   }
 }

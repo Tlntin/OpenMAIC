@@ -1904,5 +1904,13 @@
     "title": "请输入访问码",
     "placeholder": "访问码",
     "error": "访问码错误，请重试。"
+  },
+  "networkMode": {
+    "title": "网络入口",
+    "lan": "局域网",
+    "lanHint": "大文件上传更快",
+    "public": "公网",
+    "publicHint": "可在线连接数字人",
+    "lanAvatarWarning": "局域网模式下数字人无法在线连接"
   }
 }

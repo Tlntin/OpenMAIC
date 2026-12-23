@@ -16,9 +16,11 @@ services:
         - NEXT_PUBLIC_SHOW_VOCATIONAL_TEST_UI=${NEXT_PUBLIC_SHOW_VOCATIONAL_TEST_UI:-}
         - NEXT_PUBLIC_ENABLE_VIDEO_EXPORT=${NEXT_PUBLIC_ENABLE_VIDEO_EXPORT:-}
         - NEXT_PUBLIC_VIDEO_EXPORT_CTA_DESTINATION=${NEXT_PUBLIC_VIDEO_EXPORT_CTA_DESTINATION:-}
+        - NEXT_PUBLIC_LAN_APP_URL=${NEXT_PUBLIC_LAN_APP_URL:-}
+        - NEXT_PUBLIC_PUBLIC_APP_URL=${NEXT_PUBLIC_PUBLIC_APP_URL:-}
         - NEXT_PUBLIC_ENABLE_PPTX_IMPORT=${NEXT_PUBLIC_ENABLE_PPTX_IMPORT:-}
     ports:
-      - '3000:3000'
+      - '${OPENMAIC_PORT:-3000}:3000'
     env_file:
       - .env.local
     environment:
@@ -126,13 +128,12 @@ services:
 
 networks:
   default: {}
-  # Isolated network for app <-> render-service traffic. `internal: true` means
-  # no route to the host or internet. Both services share it so the app can
-  # reach the render service; the render container additionally blocks its own
-  # egress (iptables, see the service's entrypoint) so the untrusted Chromium
-  # can't use this shared network to reach the app.
+  # Dedicated network for app <-> render-service traffic. The render container
+  # applies its own egress lockdown (see the service's entrypoint) so Chromium
+  # cannot use this network to reach the app or external services.
   render:
-    internal: true
+    driver_opts:
+      com.docker.network.bridge.enable_icc: "true"
 
 volumes:
   openmaic-data:

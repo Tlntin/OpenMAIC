@@ -1572,6 +1572,27 @@ describe('database runtime chat integration', () => {
     });
   });
 
+  it('reads RuntimeStore chat history without Web Locks', async () => {
+    const runtimeStore = new BrowserRuntimeStore({ indexedDB: globalThis.indexedDB });
+    const { loadChatSessions, saveChatSessions } = await import('@/lib/utils/chat-storage');
+    const stageId = 'stage-runtime-no-lock';
+    const options = { store: runtimeStore, learnerKey };
+    await saveChatSessions(stageId, [chatSession()], options);
+    vi.stubGlobal('navigator', {});
+
+    const onSnapshot = vi.fn();
+    const loaded = await loadChatSessions(stageId, { ...options, onSnapshot });
+    expect(loaded).toMatchObject([{ id: 'chat-backup', title: 'Persisted chat' }]);
+    expect(onSnapshot).toHaveBeenCalledWith({ sessions: loaded, restoreMarker: undefined });
+    await expect(
+      loadChatSessions(stageId, { ...options, learnerKey: 'anon:other' }),
+    ).resolves.toEqual([]);
+    await expect(
+      saveChatSessions(stageId, [{ ...loaded[0]!, title: 'Changed chat' }], options),
+    ).rejects.toThrow(/Web Locks/);
+    await expect(loadChatSessions(stageId, options)).resolves.toEqual(loaded);
+  });
+
   it('keeps legacy chats visible without Web Locks without migrating them', async () => {
     vi.stubGlobal('navigator', {});
     stubMemoryLocalStorage();

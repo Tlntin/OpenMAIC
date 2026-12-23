@@ -1254,26 +1254,30 @@ export async function loadChatSessions(
     );
   } catch (error) {
     if (error instanceof ChatStorageLockUnavailableError) {
-      // No-lock environments cannot safely migrate or clear the shared legacy
-      // table, but a read-only legacy snapshot keeps pre-cutover history
-      // visible. Strict callers such as backup export still fail loud.
+      // Keep the legacy snapshot available without migrating it. If there are
+      // no legacy rows to display, read the current learner's runtime history
+      // without performing the cleanup done in the locked load path.
       if (options.fallbackToLegacyOnError === false) throw error;
       const conversion = normalizeLegacyConversion(await resolved.legacyStore.load(stageId));
-      const readOnlyLegacy = conversion.sessions;
       rememberSkippedLegacyRows(resolved.store, queueKey, conversion.skippedRows);
       warnSkippedLegacyRows(stageId, conversion.skippedRows);
-      if (readOnlyLegacy.length === 0) throw error;
+      const readOnlySessions =
+        conversion.sessions.length > 0
+          ? conversion.sessions
+          : await loadRuntimeSessions(resolved.store, stageId, resolved.learnerKey);
       if (options.observe !== false) {
         rememberObservedIds(
           resolved.store,
           queueKey,
-          readOnlyLegacy.map((session) => session.id),
+          readOnlySessions.map((session) => session.id),
         );
-        rememberObservedSessions(resolved.store, queueKey, readOnlyLegacy);
+        rememberObservedSessions(resolved.store, queueKey, readOnlySessions);
       }
-      reportSnapshot(options, readOnlyLegacy, undefined);
-      console.warn(`Loaded legacy chat sessions without migration for stage ${stageId}:`, error);
-      return readOnlyLegacy;
+      reportSnapshot(options, readOnlySessions, undefined);
+      if (conversion.sessions.length > 0) {
+        console.warn(`Loaded legacy chat sessions without migration for stage ${stageId}:`, error);
+      }
+      return readOnlySessions;
     }
     // A failed runtime read is not an authoritative empty snapshot. Forget the
     // prior observation so a later stage save cannot retire unseen data. A

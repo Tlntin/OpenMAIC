@@ -13,7 +13,6 @@ import type { ArtifactStore } from './artifact-store.js';
 import { config } from './config.js';
 import type { JobStore } from './job-store.js';
 import type { RenderExecutor } from './render-executor.js';
-import { normalizeAvatarVideos } from './normalize-avatar-videos.js';
 import type {
   RenderCancelledFailure,
   RenderExecutionResult,
@@ -205,7 +204,6 @@ export class RenderCoordinator {
     const outputPath = join(projectDir, 'output.mp4');
     try {
       await this.jobs.update(id, { status: 'running', currentStage: 'preparing' });
-      await normalizeAvatarVideos(projectDir, abort.signal);
       const result = await this.executor.execute({
         projectDir,
         outputPath,
